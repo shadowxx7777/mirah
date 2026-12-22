@@ -16,6 +16,7 @@ export async function submitResponse(
   comment: string,
   respondentToken: string,
   ipHash: string,
+  identity: { revealName?: boolean; raterName?: string } = {},
 ) {
   const [survey] = await db.select().from(surveys).where(eq(surveys.token, surveyToken));
   if (!survey) throw err.notFound();
@@ -33,15 +34,28 @@ export async function submitResponse(
   const cleanComment = comment.trim().slice(0, 500);
   const commentStatus = cleanComment && containsProfanity(cleanComment) ? "held" : "clean";
 
+  // Identity is stored ONLY when the rater explicitly opts in with a name.
+  const trimmedName = (identity.raterName ?? "").trim().slice(0, 60);
+  const isNamed = Boolean(identity.revealName && trimmedName.length >= 2);
+  const raterName = isNamed ? trimmedName : null;
+
   const [inserted] = await db
     .insert(responses)
-    .values({ surveyId: survey.id, comment: cleanComment, commentStatus, respondentHash, ipHash })
+    .values({ surveyId: survey.id, comment: cleanComment, commentStatus, respondentHash, ipHash, raterName, isNamed })
     .returning({ id: responses.id });
 
   for (const axis of AXIS_KEYS) {
     await db.insert(responseScores).values({ responseId: inserted.id, axis, score: scores[axis] ?? 3 });
   }
   return { success: true };
+}
+
+export interface NamedResponse {
+  id: string;
+  name: string;
+  comment: string | null; // null when held/removed/empty
+  scores: ScoreMap;
+  createdAt: string;
 }
 
 export interface ReportResult {
@@ -53,6 +67,9 @@ export interface ReportResult {
   comparisons: AxisComparison[];
   insights: ReturnType<typeof buildInsights>;
   comments: { id: string; text: string }[];
+  // Only raters who explicitly opted in to show their name. Anonymous
+  // respondents NEVER appear here (no name is stored for them at all).
+  namedResponses: NamedResponse[];
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -76,7 +93,43 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
   const responseCount = await countResponses(db, survey.id);
   const selfRatings = (survey.selfRatings ?? {}) as ScoreMap;
 
+  // Scores grouped per response (used for aggregates AND consented named views).
+  const scoreRows = await db
+    .select({ responseId: responseScores.responseId, axis: responseScores.axis, score: responseScores.score })
+    .from(responseScores)
+    .innerJoin(responses, eq(responseScores.responseId, responses.id))
+    .where(eq(responses.surveyId, survey.id));
+  const byResponse = new Map<string, ScoreMap>();
+  for (const r of scoreRows) {
+    const m = byResponse.get(r.responseId) ?? {};
+    m[r.axis as keyof ScoreMap] = r.score;
+    byResponse.set(r.responseId, m);
+  }
+
+  // Named responses: only raters who opted in. Their comment shows only if clean.
+  const namedRows = await db
+    .select({
+      id: responses.id,
+      raterName: responses.raterName,
+      comment: responses.comment,
+      commentStatus: responses.commentStatus,
+      createdAt: responses.createdAt,
+    })
+    .from(responses)
+    .where(and(eq(responses.surveyId, survey.id), eq(responses.isNamed, true)));
+  const namedResponses: NamedResponse[] = namedRows
+    .filter((n) => n.raterName)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((n) => ({
+      id: n.id,
+      name: n.raterName as string,
+      comment: n.commentStatus === "clean" && n.comment.trim().length > 0 ? n.comment.trim() : null,
+      scores: byResponse.get(n.id) ?? {},
+      createdAt: n.createdAt.toISOString(),
+    }));
+
   if (responseCount < settings.minRespondents) {
+    // Aggregates stay hidden, but consented named ratings are visible to the owner.
     return {
       surveyId: survey.id,
       title: survey.title,
@@ -86,22 +139,10 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
       comparisons: [],
       insights: [],
       comments: [],
+      namedResponses,
     };
   }
 
-  // Aggregate scores per axis (single query, no per-response rows exposed).
-  const scoreRows = await db
-    .select({ responseId: responseScores.responseId, axis: responseScores.axis, score: responseScores.score })
-    .from(responseScores)
-    .innerJoin(responses, eq(responseScores.responseId, responses.id))
-    .where(eq(responses.surveyId, survey.id));
-
-  const byResponse = new Map<string, ScoreMap>();
-  for (const r of scoreRows) {
-    const m = byResponse.get(r.responseId) ?? {};
-    m[r.axis as keyof ScoreMap] = r.score;
-    byResponse.set(r.responseId, m);
-  }
   const comparisons = computeComparisons(selfRatings, [...byResponse.values()]);
 
   const commentRows = await db
@@ -122,5 +163,6 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
     comparisons,
     insights: buildInsights(comparisons),
     comments: shuffle(cleanComments).slice(0, 50),
+    namedResponses,
   };
 }

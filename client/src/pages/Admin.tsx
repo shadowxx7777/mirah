@@ -236,7 +236,7 @@ function SettingsTab() {
     } catch (err) { setError(errorText(t, err)); }
   }
 
-  const num = (key: "freeSurveyLimit" | "minRespondents" | "premiumPriceSyp" | "premiumGrantSurveys") => ({
+  const num = (key: "freeSurveyLimit" | "freeWindowDays" | "minRespondents" | "premiumPriceSyp" | "premiumGrantSurveys") => ({
     value: form[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: Number(e.target.value) }),
   });
@@ -249,10 +249,12 @@ function SettingsTab() {
         {saved && <Alert tone="green">{t.settingsPage.saved}</Alert>}
         <div className="grid sm:grid-cols-2 gap-4">
           <Field label={t.admin.freeLimit}><Input type="number" min={0} {...num("freeSurveyLimit")} dir="ltr" /></Field>
+          <Field label={t.admin.freeWindowDays}><Input type="number" min={1} {...num("freeWindowDays")} dir="ltr" /></Field>
           <Field label={t.admin.minResp}><Input type="number" min={1} {...num("minRespondents")} dir="ltr" /></Field>
           <Field label={t.admin.price}><Input type="number" min={0} {...num("premiumPriceSyp")} dir="ltr" /></Field>
           <Field label={t.admin.grantPerPay}><Input type="number" min={0} {...num("premiumGrantSurveys")} dir="ltr" /></Field>
         </div>
+        <Field label={t.admin.shamCode}><Input value={form.shamcashAccountCode} onChange={(e) => setForm({ ...form, shamcashAccountCode: e.target.value })} dir="ltr" /></Field>
         <Field label={t.admin.supportEmail}><Input type="email" value={form.supportEmail} onChange={(e) => setForm({ ...form, supportEmail: e.target.value })} dir="ltr" /></Field>
         <Field label={t.admin.instructions}><Textarea rows={5} value={form.shamcashInstructions} onChange={(e) => setForm({ ...form, shamcashInstructions: e.target.value })} /></Field>
         <Button type="submit" size="lg">{t.common.save}</Button>

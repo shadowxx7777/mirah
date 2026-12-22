@@ -31,6 +31,9 @@ publicRouter.post("/surveys/:token/responses", asyncHandler(async (req, res) => 
     return res.json({ success: true });
   }
   const db = await getDb();
-  await submitResponse(db, req.params.token, input.scores as never, input.comment, input.respondentToken, hashIp(ip));
+  await submitResponse(db, req.params.token, input.scores as never, input.comment, input.respondentToken, hashIp(ip), {
+    revealName: input.revealName,
+    raterName: input.raterName,
+  });
   res.status(201).json({ success: true });
 }));

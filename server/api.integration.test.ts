@@ -131,8 +131,14 @@ describe("MIRAH end-to-end API", () => {
     expect(raw).not.toContain("ipHash");
   });
 
-  it("enforces free quota of 3 surveys server-side", async () => {
-    for (let i = 0; i < 2; i++) {
+  it("enforces free quota: 10 free surveys per 15-day window, server-side", async () => {
+    const q0 = await req("/api/surveys/quota", { cookie: cookieA });
+    expect(q0.json.freeLimit).toBe(10);
+    expect(q0.json.freeWindowDays).toBe(15);
+    expect(q0.json.freeUsedInWindow).toBe(1);
+    expect(q0.json.freeRemainingInWindow).toBe(9);
+    expect(new Date(q0.json.windowEnd).getTime()).toBeGreaterThan(Date.now());
+    for (let i = 0; i < 9; i++) {
       const c = await req("/api/surveys", { method: "POST", cookie: cookieA, body: { title: "", selfRatings: allScores(3) } });
       expect(c.status).toBe(201);
     }
@@ -206,10 +212,56 @@ describe("MIRAH end-to-end API", () => {
 
     const after = await req("/api/surveys/quota", { cookie: cookieA });
     expect(after.json.granted).toBe(10);
-    expect(after.json.remaining).toBeGreaterThan(0);
+    expect(after.json.paidBalance).toBe(10);
+    expect(after.json.freeRemainingInWindow).toBe(0);
+    expect(after.json.remaining).toBe(10);
+    // Paid-funded survey creation now works and consumes paid balance, not free window.
+    const paidSurvey = await req("/api/surveys", { method: "POST", cookie: cookieA, body: { title: "paid", selfRatings: allScores(3) } });
+    expect(paidSurvey.status).toBe(201);
+    const afterPaid = await req("/api/surveys/quota", { cookie: cookieA });
+    expect(afterPaid.json.paidBalance).toBe(9);
+    expect(afterPaid.json.paidUsed).toBe(1);
 
     const again = await req(`/api/admin/payments/${paymentId}/approve`, { method: "POST", cookie: cookieAdmin, body: {} });
     expect(again.status).toBe(409);
+  });
+
+  it("rater opt-in name: shown to owner in namedResponses; anonymous name attempts are dropped", async () => {
+    // Fresh user C with a brand-new survey (below threshold overall).
+    const regC = await req("/api/auth/register", {
+      method: "POST",
+      body: { email: "c@test.dev", password: "Password123", displayName: "Omar", locale: "en" },
+    });
+    expect(regC.status).toBe(201);
+    const cookieC = regC.cookie;
+    const created = await req("/api/surveys", { method: "POST", cookie: cookieC, body: { title: "C", selfRatings: allScores(3) } });
+    expect(created.status).toBe(201);
+    const cSurveyId = created.json.id;
+    const cToken = created.json.token;
+
+    // Named (opt-in) response:
+    const named = await req(`/api/public/surveys/${cToken}/responses`, {
+      method: "POST",
+      body: { scores: allScores(5), comment: "Great!", respondentToken: "c-named-respondent", website: "", revealName: true, raterName: "ليلى" },
+    });
+    expect(named.status).toBe(201);
+
+    // Anonymous response that (misleadingly) includes a name but revealName=false:
+    const anon = await req(`/api/public/surveys/${cToken}/responses`, {
+      method: "POST",
+      body: { scores: allScores(2), comment: "", respondentToken: "c-anon-respondent", website: "", revealName: false, raterName: "ShouldNotAppear" },
+    });
+    expect(anon.status).toBe(201);
+
+    const report = await req(`/api/surveys/${cSurveyId}/report`, { cookie: cookieC });
+    expect(report.status).toBe(200);
+    expect(report.json.belowThreshold).toBe(true); // aggregates still hidden (2 < 5)
+    expect(report.json.comparisons).toHaveLength(0);
+    expect(report.json.namedResponses).toHaveLength(1);
+    expect(report.json.namedResponses[0].name).toBe("ليلى");
+    expect(report.json.namedResponses[0].scores.confidence).toBe(5);
+    expect(report.json.namedResponses[0].comment).toBe("Great!");
+    expect(JSON.stringify(report.json)).not.toContain("ShouldNotAppear");
   });
 
   it("rejects unauthenticated access to private endpoints", async () => {

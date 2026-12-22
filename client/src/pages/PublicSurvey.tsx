@@ -2,7 +2,7 @@ import { CheckCircle2, Eye, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AXES, type AxisKey } from "@shared/axes";
 import { PageWrap } from "../components/Layout";
-import { Alert, Button, Card, Field, Spinner, Stars, Textarea } from "../components/ui";
+import { Alert, Button, Card, Field, Input, Spinner, Stars, Textarea } from "../components/ui";
 import { api, errorText } from "../lib/api";
 import { useApp } from "../store";
 
@@ -28,6 +28,8 @@ export function PublicSurveyPage({ token }: { token: string }) {
   const [title, setTitle] = useState("");
   const [closed, setClosed] = useState(false);
   const [scores, setScores] = useState<Partial<Record<AxisKey, number>>>({});
+  const [revealName, setRevealName] = useState(false);
+  const [raterName, setRaterName] = useState("");
   const [comment, setComment] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
   const [error, setError] = useState("");
@@ -62,6 +64,10 @@ export function PublicSurveyPage({ token }: { token: string }) {
   }
 
   async function submit() {
+    if (revealName && raterName.trim().length < 2) {
+      setError(locale === "ar" ? "أدخل الاسم الذي تريد إظهاره، أو اختر «إخفاء هويتي»" : "Enter the name you want to show, or choose “Hide my identity”");
+      return;
+    }
     const missing = AXES.filter((a) => !scores[a.key]);
     if (missing.length > 0) {
       setError(locale === "ar" ? `يرجى تقييم كل المحاور (${missing.length} متبقٍ)` : `Please rate all axes (${missing.length} left)`);
@@ -74,6 +80,8 @@ export function PublicSurveyPage({ token }: { token: string }) {
         comment,
         respondentToken: respondentTokenFor(token),
         website,
+        revealName,
+        raterName: revealName ? raterName.trim() : "",
       });
       setDone(true);
     } catch (err) {
@@ -108,6 +116,35 @@ export function PublicSurveyPage({ token }: { token: string }) {
           <div className="mt-6"><Alert tone="green">{t.errors.ALREADY_SUBMITTED}</Alert></div>
         ) : (
           <>
+            <div className="mt-6">
+              <p className="font-extrabold text-navy-900 mb-2.5">{t.publicSurvey.identityT}</p>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setRevealName(false)}
+                  className={`text-start rounded-2xl border-2 p-4 cursor-pointer transition ${!revealName ? "border-navy-800 bg-soft-100" : "border-line bg-white hover:border-soft-300"}`}
+                >
+                  <span className="flex items-center gap-2 font-extrabold text-navy-900"><Lock size={17} className="text-soft-600" />{t.publicSurvey.identityHide}</span>
+                  <span className="block mt-1 text-xs leading-relaxed text-slate-600">{t.publicSurvey.identityHideDesc}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRevealName(true)}
+                  className={`text-start rounded-2xl border-2 p-4 cursor-pointer transition ${revealName ? "border-navy-800 bg-soft-100" : "border-line bg-white hover:border-soft-300"}`}
+                >
+                  <span className="flex items-center gap-2 font-extrabold text-navy-900"><Eye size={17} className="text-soft-600" />{t.publicSurvey.identityShow}</span>
+                  <span className="block mt-1 text-xs leading-relaxed text-slate-600">{t.publicSurvey.identityShowDesc}</span>
+                </button>
+              </div>
+              {revealName && (
+                <div className="mt-3 space-y-2">
+                  <Field label={t.publicSurvey.yourName}>
+                    <Input value={raterName} onChange={(e) => setRaterName(e.target.value)} placeholder={t.publicSurvey.yourNamePh} maxLength={60} />
+                  </Field>
+                  <Alert tone="soft">{t.publicSurvey.nameWarn}</Alert>
+                </div>
+              )}
+            </div>
             <p className="mt-5 text-sm font-bold text-slate-600">{t.publicSurvey.rateEach}</p>
             {error && <div className="mt-4"><Alert>{error}</Alert></div>}
             <div className="mt-4 space-y-1 divide-y divide-line">

@@ -1,4 +1,5 @@
 import { ArrowRight, BarChart3, Check, Copy, KeyRound, PauseCircle, PlayCircle, Send, Trash2 } from "lucide-react";
+import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { AXES, type AxisKey } from "@shared/axes";
 import { PageWrap } from "../components/Layout";
@@ -15,6 +16,7 @@ export function ManageSurveyPage({ id }: { id: string }) {
   const [copied, setCopied] = useState(false);
   const [scores, setScores] = useState<Partial<Record<AxisKey, number>>>({});
   const [savedMsg, setSavedMsg] = useState(false);
+  const [qrSrc, setQrSrc] = useState("");
   const [confirmRegen, setConfirmRegen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,6 +33,13 @@ export function ManageSurveyPage({ id }: { id: string }) {
   }
 
   useEffect(() => { void load(); /* eslint-disable-next-line */ }, [id]);
+
+  useEffect(() => {
+    if (!survey) return;
+    QRCode.toDataURL(`${window.location.origin}/r/${survey.token}`, { width: 360, margin: 2, color: { dark: "#0A2450", light: "#ffffff" } })
+      .then(setQrSrc)
+      .catch(() => setQrSrc(""));
+  }, [survey?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <PageWrap><Spinner label={t.common.loading} /></PageWrap>;
   if (!survey) return <PageWrap narrow><Alert>{error || t.errors.NOT_FOUND}</Alert></PageWrap>;
@@ -79,6 +88,13 @@ export function ManageSurveyPage({ id }: { id: string }) {
             <Send size={14} /> Email
           </a>
         </div>
+        {qrSrc && (
+          <div className="mt-6 text-center">
+            <p className="font-extrabold text-navy-900">{t.manage.qrT}</p>
+            <img src={qrSrc} alt="QR" className="mx-auto mt-2 w-44 h-44 rounded-2xl border border-line bg-white p-1.5" />
+            <p className="mt-1.5 text-xs font-semibold text-slate-500">{t.manage.qrSub}</p>
+          </div>
+        )}
 
         <div className="mt-7">
           <div className="flex items-baseline justify-between text-sm font-bold text-navy-800">

@@ -1,4 +1,5 @@
 import {
+  boolean,
   check,
   index,
   integer,
@@ -79,6 +80,8 @@ export const surveys = pgTable(
     token: text("token").notNull().unique(),
     title: text("title").default("").notNull(),
     selfRatings: jsonb("self_ratings").notNull(),
+    // How this survey was funded: consumes a free-window slot or a paid credit.
+    quotaSource: text("quota_source").default("free").notNull(),
     status: surveyStatusEnum("status").default("active").notNull(),
     createdAt,
     updatedAt,
@@ -95,6 +98,9 @@ export const responses = pgTable(
       .references(() => surveys.id, { onDelete: "cascade" }),
     comment: text("comment").default("").notNull(),
     commentStatus: commentStatusEnum("comment_status").default("clean").notNull(),
+    // Optional identity disclosure BY THE RATER'S OWN CHOICE. Null unless they opt in.
+    raterName: text("rater_name"),
+    isNamed: boolean("is_named").default(false).notNull(),
     // Hashed deduplication token + hashed IP — never raw identifiers.
     respondentHash: text("respondent_hash"),
     ipHash: text("ip_hash"),

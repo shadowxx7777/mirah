@@ -6,7 +6,7 @@ import { api, type Quota, type Survey } from "../lib/api";
 import { useApp } from "../store";
 
 export function DashboardPage() {
-  const { t, navigate, user } = useApp();
+  const { t, navigate, user, locale } = useApp();
   const [quota, setQuota] = useState<Quota | null>(null);
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,11 +45,12 @@ export function DashboardPage() {
             <Button variant="soft" size="sm" onClick={() => navigate("/billing")}>{t.dashboard.buyMore}</Button>
           </div>
           <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm font-bold text-navy-800">
-            <span>{t.dashboard.used}: <b dir="ltr">{quota.used}</b></span>
             <span>{t.dashboard.remaining}: <b dir="ltr">{quota.remaining}</b></span>
-            <span>{t.dashboard.allowance}: <b dir="ltr">{quota.allowance}</b> ({t.dashboard.used} {quota.freeLimit} {t.plans.surveys} + {quota.granted})</span>
+            <span>{t.dashboard.windowFree}: <b dir="ltr">{quota.freeUsedInWindow}/{quota.freeLimit}</b> ({t.dashboard.perWindow.replace("{days}", String(quota.freeWindowDays))})</span>
+            <span>{t.dashboard.paidBalanceTxt}: <b dir="ltr">{quota.paidBalance}</b></span>
+            <span>{t.dashboard.windowReset}: <b>{new Date(quota.windowEnd).toLocaleDateString(locale === "ar" ? "ar" : "en-US")}</b></span>
           </div>
-          <div className="mt-4"><ProgressBar value={quota.used} max={quota.allowance || 1} /></div>
+          <div className="mt-4"><ProgressBar value={quota.freeUsedInWindow} max={quota.freeLimit || 1} /></div>
         </Card>
       )}
 

@@ -157,7 +157,8 @@ export function Landing() {
           <div className="mt-10 grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
             <Card className="p-7">
               <h3 className="text-xl font-black text-navy-900">{t.plans.freeT}</h3>
-              <p className="mt-4 text-4xl font-black text-navy-900" dir="ltr">3 <span className="text-base font-bold text-slate-500">{t.plans.surveys}</span></p>
+              <p className="mt-4 text-4xl font-black text-navy-900" dir="ltr">{settings?.freeSurveyLimit ?? 10} <span className="text-base font-bold text-slate-500">{t.plans.surveys}</span></p>
+              <p className="text-sm font-extrabold text-soft-600">{t.plans.windowText.replace("{days}", String(settings?.freeWindowDays ?? 15))}</p>
               <p className="mt-3 text-sm text-slate-600 leading-relaxed">{t.plans.freeD}</p>
               <Button className="mt-6 w-full" onClick={() => navigate(user ? "/dashboard/surveys/new" : "/register")}>{t.plans.ctaFree}</Button>
             </Card>

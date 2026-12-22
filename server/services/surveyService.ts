@@ -9,29 +9,74 @@ import { getSettings } from "./settingsService";
 export interface Quota {
   used: number;
   freeLimit: number;
+  freeWindowDays: number;
+  windowStart: string;
+  windowEnd: string;
+  freeUsedInWindow: number;
+  freeRemainingInWindow: number;
   granted: number;
+  paidUsed: number;
+  paidBalance: number;
   allowance: number;
   remaining: number;
 }
 
+/**
+ * Free quota is windowed: `freeSurveyLimit` free surveys per `freeWindowDays`
+ * window anchored at account creation (e.g. 10 every 15 days).
+ * Paid credits are a separate, non-expiring balance. Each survey records how
+ * it was funded (quotaSource) so deleting a survey refunds the right pool.
+ */
 export async function computeQuota(db: Db, userId: string): Promise<Quota> {
   const settings = await getSettings(db);
-  const [usedRow] = await db.select({ c: count() }).from(surveys).where(eq(surveys.ownerId, userId));
+  const [user] = await db.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, userId));
+  const anchor = user?.createdAt ?? new Date();
+  const windowMs = Math.max(1, settings.freeWindowDays) * 24 * 60 * 60 * 1000;
+  const now = Date.now();
+  const windowIndex = Math.floor((now - anchor.getTime()) / windowMs);
+  const windowStart = new Date(anchor.getTime() + windowIndex * windowMs);
+  const windowEnd = new Date(windowStart.getTime() + windowMs);
+
+  const mine = await db
+    .select({ createdAt: surveys.createdAt, quotaSource: surveys.quotaSource })
+    .from(surveys)
+    .where(eq(surveys.ownerId, userId));
+  const used = mine.length;
+  const freeUsedInWindow = mine.filter(
+    (s) => s.quotaSource === "free" && s.createdAt >= windowStart && s.createdAt < windowEnd,
+  ).length;
+  const paidUsed = mine.filter((s) => s.quotaSource === "paid").length;
+
   const [grantRow] = await db
     .select({ s: sum(creditGrants.surveysGranted) })
     .from(creditGrants)
     .where(eq(creditGrants.userId, userId));
-  const used = Number(usedRow?.c ?? 0);
   const granted = Number(grantRow?.s ?? 0);
-  const allowance = settings.freeSurveyLimit + granted;
-  return { used, freeLimit: settings.freeSurveyLimit, granted, allowance, remaining: Math.max(0, allowance - used) };
+  const paidBalance = Math.max(0, granted - paidUsed);
+  const freeRemainingInWindow = Math.max(0, settings.freeSurveyLimit - freeUsedInWindow);
+
+  return {
+    used,
+    freeLimit: settings.freeSurveyLimit,
+    freeWindowDays: settings.freeWindowDays,
+    windowStart: windowStart.toISOString(),
+    windowEnd: windowEnd.toISOString(),
+    freeUsedInWindow,
+    freeRemainingInWindow,
+    granted,
+    paidUsed,
+    paidBalance,
+    allowance: settings.freeSurveyLimit + granted,
+    remaining: freeRemainingInWindow + paidBalance,
+  };
 }
 
 export async function createSurvey(db: Db, ownerId: string, title: string, selfRatings: ScoreMap) {
   const quota = await computeQuota(db, ownerId);
   if (quota.remaining <= 0) {
-    throw err.conflict("QUOTA_EXCEEDED", "استنفدت رصيد الاستطلاعات المتاح. يمكنك شراء رصيد إضافي من صفحة الدفع");
+    throw err.conflict("QUOTA_EXCEEDED", "استنفدت رصيدك المجاني لهذه الفترة والرصيد المدفوع. يمكنك شراء رصيد إضافي من صفحة الدفع");
   }
+  const quotaSource = quota.freeRemainingInWindow > 0 ? "free" : "paid";
   const [survey] = await db
     .insert(surveys)
     .values({
@@ -39,6 +84,7 @@ export async function createSurvey(db: Db, ownerId: string, title: string, selfR
       token: generateToken(24),
       title: title.trim(),
       selfRatings,
+      quotaSource,
     })
     .returning();
   return survey;

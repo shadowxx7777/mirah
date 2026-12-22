@@ -51,6 +51,6 @@ const pay = await req("/api/billing/payments", { method: "POST", body: { referen
 assert(pay.status === 201 && pay.json.payment.status === "pending", "payment pending created");
 
 const quota = await req("/api/surveys/quota");
-assert(quota.json.used === 1 && quota.json.remaining === 2, "quota 1 used / 2 remaining");
+assert(quota.json.used === 1 && quota.json.freeRemainingInWindow === 9 && quota.json.remaining === 9, "free window 1/10 used, 9 remaining");
 
 console.log("[smoke] ALL CHECKS PASSED");

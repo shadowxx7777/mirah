@@ -20,7 +20,14 @@ export interface Survey {
 export interface Quota {
   used: number;
   freeLimit: number;
+  freeWindowDays: number;
+  windowStart: string;
+  windowEnd: string;
+  freeUsedInWindow: number;
+  freeRemainingInWindow: number;
   granted: number;
+  paidUsed: number;
+  paidBalance: number;
   allowance: number;
   remaining: number;
 }
@@ -33,6 +40,14 @@ export interface AxisComparison {
   category: "blind-spot" | "hidden-strength" | "common-ground" | "slight-gap";
 }
 
+export interface NamedResponse {
+  id: string;
+  name: string;
+  comment: string | null;
+  scores: Record<string, number>;
+  createdAt: string;
+}
+
 export interface ReportData {
   surveyId: string;
   title: string;
@@ -42,6 +57,7 @@ export interface ReportData {
   comparisons: AxisComparison[];
   insights: { kind: string; axis?: string; value?: number }[];
   comments: { id: string; text: string }[];
+  namedResponses: NamedResponse[];
 }
 
 export interface PaymentRow {
@@ -57,14 +73,16 @@ export interface PaymentRow {
 }
 
 export interface PublicSettings {
+  freeSurveyLimit: number;
+  freeWindowDays: number;
   premiumPriceSyp: number;
   premiumGrantSurveys: number;
   shamcashInstructions: string;
+  shamcashAccountCode: string;
   supportEmail: string;
 }
 
 export interface AppSettings extends PublicSettings {
-  freeSurveyLimit: number;
   minRespondents: number;
 }
 
@@ -130,7 +148,7 @@ export const api = {
 
   publicSurvey: (token: string) =>
     request<{ title: string; ownerFirstName: string; status: string }>(`/api/public/surveys/${token}`),
-  submitResponse: (token: string, body: { scores: Record<string, number>; comment: string; respondentToken: string; website: string }) =>
+  submitResponse: (token: string, body: { scores: Record<string, number>; comment: string; respondentToken: string; website: string; revealName?: boolean; raterName?: string }) =>
     request(`/api/public/surveys/${token}/responses`, { method: "POST", body: JSON.stringify(body) }),
 
   publicSettings: () => request<PublicSettings>("/api/billing/public-settings"),
