@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #060f24;
+  --color-navy-900: #081a3d;
+  --color-navy-800: #0a2450;
+  --color-navy-700: #12315f;
+  --color-navy-600: #1b4176;
+  --color-soft-600: #2568ad;
+  --color-soft-500: #3b82c4;
+  --color-soft-400: #6aa5dd;
+  --color-soft-300: #a8c8ec;
+  --color-soft-200: #d6e6f8;
+  --color-soft-100: #eaf2fd;
+  --color-mist: #f4f7fb;
+  --color-line: #dde7f3;
+  --font-sans: "Inter", "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+  --shadow-card: 0 10px 30px -12px rgb(8 26 61 / 0.16);
+  --shadow-lift: 0 22px 50px -18px rgb(8 26 61 / 0.28);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-mist text-navy-900 antialiased;
+  font-family: var(--font-sans);
+}
+
+[dir="rtl"] body,
+[lang="ar"] body {
+  font-family: "Cairo", "Inter", system-ui, Tahoma, Arial, sans-serif;
+}
+
+::selection {
+  background: var(--color-soft-300);
+}
+
+/* Mirror shine animation for the hero visual */
+@keyframes mirah-shine {
+  0% { transform: translateX(140%) skewX(-14deg); }
+  100% { transform: translateX(-240%) skewX(-14deg); }
+}
+.mirah-shine::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 36%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: mirah-shine 4.5s ease-in-out infinite;
+}
+
+@keyframes mirah-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.mirah-float { animation: mirah-float 5s ease-in-out infinite; }
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type="number"] { -moz-appearance: textfield; appearance: textfield; }

@@ -1,0 +1,145 @@
+import { CheckCircle2, Eye, Lock } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AXES, type AxisKey } from "@shared/axes";
+import { PageWrap } from "../components/Layout";
+import { Alert, Button, Card, Field, Spinner, Stars, Textarea } from "../components/ui";
+import { api, errorText } from "../lib/api";
+import { useApp } from "../store";
+
+function respondentTokenFor(token: string): string {
+  const key = `mirah:resp:${token}`;
+  try {
+    let v = localStorage.getItem(key);
+    if (!v) {
+      v = crypto.randomUUID();
+      localStorage.setItem(key, v);
+    }
+    return v;
+  } catch {
+    return `anon-${Math.random().toString(36).slice(2)}-${Date.now()}`;
+  }
+}
+
+export function PublicSurveyPage({ token }: { token: string }) {
+  const { t, locale } = useApp();
+  const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [ownerFirstName, setOwnerFirstName] = useState("");
+  const [title, setTitle] = useState("");
+  const [closed, setClosed] = useState(false);
+  const [scores, setScores] = useState<Partial<Record<AxisKey, number>>>({});
+  const [comment, setComment] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [alreadyMsg, setAlreadyMsg] = useState(false);
+
+  useEffect(() => {
+    api.publicSurvey(token)
+      .then((s) => {
+        setOwnerFirstName(s.ownerFirstName);
+        setTitle(s.title);
+        setClosed(s.status !== "active");
+      })
+      .catch(() => setNotFound(true))
+      .finally(() => setLoading(false));
+  }, [token]);
+
+  if (loading) return <PageWrap narrow><Spinner label={t.common.loading} /></PageWrap>;
+  if (notFound) return <PageWrap narrow><Alert>{t.errors.NOT_FOUND}</Alert></PageWrap>;
+
+  if (done) {
+    return (
+      <PageWrap narrow>
+        <Card className="p-8 text-center">
+          <CheckCircle2 size={56} className="mx-auto text-emerald-500" />
+          <h1 className="mt-4 text-2xl font-black text-navy-900">{t.publicSurvey.thanksT}</h1>
+          <p className="mt-2 text-slate-600 leading-relaxed">{t.publicSurvey.thanksD}</p>
+        </Card>
+      </PageWrap>
+    );
+  }
+
+  async function submit() {
+    const missing = AXES.filter((a) => !scores[a.key]);
+    if (missing.length > 0) {
+      setError(locale === "ar" ? `يرجى تقييم كل المحاور (${missing.length} متبقٍ)` : `Please rate all axes (${missing.length} left)`);
+      return;
+    }
+    setBusy(true); setError("");
+    try {
+      await api.submitResponse(token, {
+        scores: scores as Record<string, number>,
+        comment,
+        respondentToken: respondentTokenFor(token),
+        website,
+      });
+      setDone(true);
+    } catch (err) {
+      const msg = errorText(t, err);
+      if (msg.includes("مسبقاً") || msg.toLowerCase().includes("already")) setAlreadyMsg(true);
+      setError(msg);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <PageWrap narrow>
+      <Card className="p-6 md:p-8">
+        <div className="flex items-start gap-3">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-soft-100 text-navy-800"><Eye size={22} /></span>
+          <div>
+            <p className="text-sm font-bold text-soft-600">{t.publicSurvey.evaluating}</p>
+            <h1 className="text-xl md:text-2xl font-black text-navy-900 leading-snug">
+              {title || `${t.publicSurvey.ofName} ${ownerFirstName}`}
+            </h1>
+            {title && <p className="font-bold text-slate-600">{ownerFirstName}</p>}
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-2xl bg-soft-100 border border-soft-200 px-4 py-3 flex gap-2 text-sm font-semibold text-navy-800 leading-relaxed">
+          <Lock size={18} className="shrink-0 mt-0.5 text-soft-600" />
+          <span>{t.publicSurvey.intro}</span>
+        </div>
+
+        {closed ? (
+          <div className="mt-6"><Alert tone="soft">{t.publicSurvey.closedMsg}</Alert></div>
+        ) : alreadyMsg ? (
+          <div className="mt-6"><Alert tone="green">{t.errors.ALREADY_SUBMITTED}</Alert></div>
+        ) : (
+          <>
+            <p className="mt-5 text-sm font-bold text-slate-600">{t.publicSurvey.rateEach}</p>
+            {error && <div className="mt-4"><Alert>{error}</Alert></div>}
+            <div className="mt-4 space-y-1 divide-y divide-line">
+              {AXES.map((a) => (
+                <div key={a.key} className="py-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                  <div className="sm:flex-1">
+                    <p className="font-extrabold text-navy-900">{locale === "ar" ? a.ar : a.en}</p>
+                    <p className="text-xs text-slate-500">{locale === "ar" ? a.hintAr : a.hintEn}</p>
+                  </div>
+                  <Stars value={scores[a.key] ?? 0} onChange={(v) => setScores((s) => ({ ...s, [a.key]: v }))} />
+                  <span className="sm:w-8 text-center font-black text-navy-800" dir="ltr">{scores[a.key] ?? "–"}/5</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5">
+              <Field label={t.publicSurvey.commentT}>
+                <Textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={500} placeholder={t.publicSurvey.commentPh} />
+              </Field>
+            </div>
+
+            {/* honeypot — hidden from humans */}
+            <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0, overflow: "hidden" }}>
+              <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+            </div>
+
+            <Button size="lg" className="mt-6 w-full" onClick={() => void submit()} disabled={busy}>
+              {t.publicSurvey.submit}
+            </Button>
+          </>
+        )}
+      </Card>
+    </PageWrap>
+  );
+}

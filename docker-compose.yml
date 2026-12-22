@@ -1,0 +1,15 @@
+# Optional local PostgreSQL (alternative to the embedded PGlite dev mode).
+# Usage: docker compose up -d  →  DATABASE_URL=postgresql://mirah:mirah@localhost:5432/mirah
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mirah
+      POSTGRES_PASSWORD: mirah
+      POSTGRES_DB: mirah
+    ports:
+      - "5432:5432"
+    volumes:
+      - mirah-pgdata:/var/lib/postgresql/data
+volumes:
+  mirah-pgdata:
