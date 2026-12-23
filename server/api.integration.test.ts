@@ -410,16 +410,12 @@ describe("MIRAH end-to-end API", () => {
     expect(results.json.namedResponses[0].answers.q4).toBe(true);
   });
 
-  it("profile: instagram handle saves (with @ stripped) and invalid handles are rejected", async () => {
-    const ok = await req("/api/profile", { method: "PATCH", cookie: cookieB, body: { instagram: "@shadow.____.7" } });
+  it("profile: display name patch persists", async () => {
+    const ok = await req("/api/profile", { method: "PATCH", cookie: cookieB, body: { displayName: "Sara Updated" } });
     expect(ok.status).toBe(200);
-    expect(ok.json.user.instagram).toBe("shadow.____.7");
+    expect(ok.json.user.displayName).toBe("Sara Updated");
     const me = await req("/api/auth/me", { cookie: cookieB });
-    expect(me.json.user.instagram).toBe("shadow.____.7");
-    const bad = await req("/api/profile", { method: "PATCH", cookie: cookieB, body: { instagram: "bad handle!" } });
-    expect(bad.status).toBe(400);
-    const cleared = await req("/api/profile", { method: "PATCH", cookie: cookieB, body: { instagram: "" } });
-    expect(cleared.json.user.instagram).toBeNull();
+    expect(me.json.user.displayName).toBe("Sara Updated");
   });
 
   it("rejects unauthenticated access to private endpoints", async () => {

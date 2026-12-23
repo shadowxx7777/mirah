@@ -29,6 +29,13 @@
       "when": 1798033513029,
       "tag": "0003_spicy_master_chief",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798033782013,
+      "tag": "0004_bored_deathstrike",
+      "breakpoints": true
     }
   ]
 }

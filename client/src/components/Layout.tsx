@@ -1,4 +1,4 @@
-import { Globe, Instagram, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Settings, ShieldCheck, Sun, Wallet, X } from "lucide-react";
+import { Globe, LayoutDashboard, LifeBuoy, LogOut, Menu, Moon, Settings, ShieldCheck, Sun, Wallet, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useApp } from "../store";
 import { Logo } from "./ui";
@@ -99,16 +99,6 @@ export function Footer() {
           <button className="hover:text-white cursor-pointer" onClick={() => navigate("/help")}>{t.nav.help}</button>
           <button className="hover:text-white cursor-pointer" onClick={() => navigate("/privacy")}>{t.footer.privacy}</button>
           <button className="hover:text-white cursor-pointer" onClick={() => navigate("/terms")}>{t.footer.terms}</button>
-          <a
-            href="https://www.instagram.com/shadow.____.7"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-soft-300 hover:text-white transition"
-            aria-label="Instagram"
-          >
-            <Instagram size={17} />
-            <span dir="ltr">@shadow.____.7</span>
-          </a>
         </div>
         <p className="text-xs text-soft-400">{t.footer.rights}</p>
       </div>
