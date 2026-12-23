@@ -1,0 +1,17 @@
+# MIRAH — Render Blueprint (deploy from the GitHub repo in one click)
+# https://render.com/deploy?repo=https://github.com/shadowxx7777/mirah
+services:
+  - type: web
+    name: mirah
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: IP_HASH_SALT
+        sync: false # set a long random secret when prompted
+      - key: DATABASE_URL
+        sync: false # optional: paste a PostgreSQL URL (Supabase/Render PG) for persistent data; empty = embedded local DB
