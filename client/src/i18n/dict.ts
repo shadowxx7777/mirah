@@ -3,7 +3,7 @@ export const ar = {
   nav: {
     home: "الرئيسية", how: "كيف يعمل", axes: "المحاور", reportPreview: "التقرير",
     privacyLink: "الخصوصية", plans: "الخطط", dashboard: "لوحتي", billing: "الدفع والرصيد",
-    settings: "الإعدادات", admin: "لوحة الإدارة", login: "تسجيل الدخول", register: "إنشاء حساب",
+    settings: "الإعدادات", admin: "لوحة الإدارة", help: "المساعدة", login: "تسجيل الدخول", register: "إنشاء حساب",
     logout: "تسجيل الخروج", language: "EN",
   },
   common: {
@@ -199,6 +199,10 @@ export const ar = {
     deletePwPh: "أدخل كلمة المرور للتأكيد", deleteBtn: "حذف حسابي نهائياً",
     exportT: "تصدير بياناتي", exportD: "حمّل نسخة JSON من بياناتك واستطلاعاتك (دون أي بيانات للمقيّمين).", exportBtn: "تنزيل بياناتي",
     saved: "تم الحفظ",
+    appearanceT: "المظهر", themeLight: "فاتح", themeDark: "داكن",
+    instagram: "حساب إنستغرام", instagramHint: "اسم المستخدم دون @ — سيظهر رابطاً في ملفك. اتركه فارغاً لإخفائه.",
+    memberSince: "عضو منذ", roleAdmin: "مدير", roleUser: "مستخدم",
+    accountT: "إعدادات الحساب", emailReadonly: "البريد الإلكتروني (لا يمكن تغييره)",
   },
   admin: {
     title: "لوحة الإدارة", sub: "صلاحيات حقيقية في الخادم — كل عملية هنا موثقة في سجل التدقيق.",
@@ -217,6 +221,17 @@ export const ar = {
     approveComment: "إظهار التعليق", removeComment: "حذف التعليق",
     auditAction: "العملية", auditTarget: "الهدف", auditBy: "بواسطة",
     noAudit: "لا عمليات مسجلة بعد.",
+  },
+  help: {
+    title: "المساعدة والدعم", sub: "كل ما تحتاجه لاستخدام MIRAH — وإذا احتجت مساعدة شخصية، تواصل معنا مباشرة.",
+    contactT: "تواصل معنا", contactD: "لأي استفسار أو مشكلة، راسلنا على إنستغرام وسنرد عليك هناك:",
+    visitInsta: "زيارة حساب الإنستغرام", emailUs: "راسلنا بالبريد",
+    faq1q: "كيف أنشئ استطلاعي الأول؟", faq1a: "من لوحة التحكم اضغط «إنشاء استطلاع جديد»، اختر النوع (شخصية / عام 25 سؤالاً / مهارات / مخصص)، ثم انسخ الرابط وشاركه مع من تعرفهم.",
+    faq2q: "هل يعرف صاحب الاستطلاع من قيّمه؟", faq2a: "لا. المقيّم المجهول لا يُعرف أبداً: لا اسم ولا تاريخ ولا ترتيب. ومن يختار طوعاً إظهار اسمه يظهر له وحده بموافقته.",
+    faq3q: "متى يظهر التقرير؟", faq3a: "بعد بلوغ الحد الأدنى الآمن من المشاركين (يحدده المدير، افتراضياً 5). قبل ذلك ترى فقط عدّاد التقييمات الواردة دون أي درجات.",
+    faq4q: "كيف أشتري رصيداً إضافياً بشام كاش؟", faq4a: "من «الدفع والرصيد» حوّل إلى كود شام كاش المعروض (أو امسح QR)، ثم ألصق مرجع العملية وأرسله. يُفعَّل الرصيد بعد تأكيد الإدارة وصول المبلغ يدوياً.",
+    faq5q: "كم استطلاعاً مجانياً لي؟", faq5a: "10 استطلاعات مجانية كل 15 يوماً من تاريخ إنشاء حسابك، إضافة لأي رصيد مدفوع اشتريته (لا ينتهي).",
+    faq6q: "كيف أبدّل الثيم أو اللغة؟", faq6a: "زرا الشمس/القمر وزر اللغة في الأعلى يبدّلان الثيم الداكن/الفاتح واللغة فوراً، ويُحفظ اختيارك على جهازك.",
   },
   legal: {
     privacyT: "سياسة الخصوصية",
@@ -246,7 +261,7 @@ export const en: Dict = {
   nav: {
     home: "Home", how: "How it works", axes: "Axes", reportPreview: "Report",
     privacyLink: "Privacy", plans: "Plans", dashboard: "Dashboard", billing: "Billing & credits",
-    settings: "Settings", admin: "Admin panel", login: "Log in", register: "Create account",
+    settings: "Settings", admin: "Admin panel", help: "Help", login: "Log in", register: "Create account",
     logout: "Log out", language: "العربية",
   },
   common: {
@@ -442,6 +457,10 @@ export const en: Dict = {
     deletePwPh: "Enter your password to confirm", deleteBtn: "Delete my account permanently",
     exportT: "Export my data", exportD: "Download a JSON copy of your data and surveys (no rater data).", exportBtn: "Download my data",
     saved: "Saved",
+    appearanceT: "Appearance", themeLight: "Light", themeDark: "Dark",
+    instagram: "Instagram account", instagramHint: "Username without @ — shown as a link on your profile. Leave empty to hide it.",
+    memberSince: "Member since", roleAdmin: "Admin", roleUser: "User",
+    accountT: "Account settings", emailReadonly: "Email (cannot be changed)",
   },
   admin: {
     title: "Admin panel", sub: "Real server-side permissions — every action here is audit-logged.",
@@ -460,6 +479,17 @@ export const en: Dict = {
     approveComment: "Show comment", removeComment: "Remove comment",
     auditAction: "Action", auditTarget: "Target", auditBy: "By",
     noAudit: "No recorded actions yet.",
+  },
+  help: {
+    title: "Help & support", sub: "Everything you need to use MIRAH — and if you need personal help, reach out to us directly.",
+    contactT: "Contact us", contactD: "For any question or problem, message us on Instagram and we'll reply there:",
+    visitInsta: "Visit Instagram account", emailUs: "Email us",
+    faq1q: "How do I create my first survey?", faq1a: "From your dashboard press “New survey”, pick a type (Personality / General 25 / Skills / Custom), then copy your link and share it with people you know.",
+    faq2q: "Does the survey owner know who rated them?", faq2a: "No. An anonymous rater is never identifiable: no name, no date, no ordering. Only someone who voluntarily shows their name appears, by their own consent.",
+    faq3q: "When does the report appear?", faq3a: "After a safe minimum number of respondents is reached (admin-set, 5 by default). Before that you only see the incoming ratings counter, no scores.",
+    faq4q: "How do I buy credits with Sham Cash?", faq4a: "From “Billing & credits”, transfer to the Sham Cash code shown (or scan the QR), paste the payment reference and submit. Credits activate after the admin manually confirms receipt.",
+    faq5q: "How many free surveys do I get?", faq5a: "10 free surveys every 15 days from your signup date, plus any paid credits you bought (they never expire).",
+    faq6q: "How do I switch theme or language?", faq6a: "The sun/moon and language buttons at the top switch dark/light theme and language instantly; your choice is saved on your device.",
   },
   legal: {
     privacyT: "Privacy Policy",

@@ -13,16 +13,28 @@ import { asyncHandler, parseBody } from "./helpers";
 export const profileRouter = Router();
 profileRouter.use(requireUser);
 
+const instagramSchema = z
+  .string()
+  .trim()
+  .transform((v) => v.replace(/^@/, ""))
+  .refine((v) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v), { message: "Invalid Instagram username" });
+
 profileRouter.patch("/profile", asyncHandler(async (req, res) => {
   const input = parseBody(
-    z.object({ displayName: nameSchema.optional(), locale: z.enum(["ar", "en"]).optional() }),
+    z.object({
+      displayName: nameSchema.optional(),
+      locale: z.enum(["ar", "en"]).optional(),
+      instagram: instagramSchema.optional(),
+    }),
     req.body,
   );
+  const patch: { displayName?: string; locale?: string; instagram?: string | null } = { ...input };
+  if (input.instagram !== undefined) patch.instagram = input.instagram === "" ? null : input.instagram;
   const db = await getDb();
   const user = currentUser(req);
   const [updated] = await db
     .update(users)
-    .set({ ...input, updatedAt: new Date() })
+    .set({ ...patch, updatedAt: new Date() })
     .where(eq(users.id, user.id))
     .returning();
   res.json({ user: toSafeUser(updated) });

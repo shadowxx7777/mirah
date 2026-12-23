@@ -2,6 +2,7 @@ export interface SafeUser {
   id: string;
   email: string;
   displayName: string;
+  instagram: string | null;
   role: "user" | "admin";
   locale: string;
   createdAt: string;
@@ -239,7 +240,7 @@ export const api = {
     request<{ payment: PaymentRow }>("/api/billing/payments", { method: "POST", body: JSON.stringify({ reference }) }),
   myPayments: () => request<{ payments: PaymentRow[] }>("/api/billing/payments/mine"),
 
-  updateProfile: (body: { displayName?: string; locale?: "ar" | "en" }) =>
+  updateProfile: (body: { displayName?: string; locale?: "ar" | "en"; instagram?: string }) =>
     request<{ user: SafeUser }>("/api/profile", { method: "PATCH", body: JSON.stringify(body) }),
   exportData: () => request<unknown>("/api/profile/export"),
   deleteAccount: (password: string) =>

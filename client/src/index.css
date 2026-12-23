@@ -20,6 +20,46 @@
   --shadow-lift: 0 22px 50px -18px rgb(23 16 43 / 0.34);
 }
 
+/* Dark theme: token overrides + surface/text mapping (toggled by .dark on <html>) */
+html.dark {
+  color-scheme: dark;
+  --color-mist: #0d0a18;
+  --color-line: #34265c;
+  --color-soft-100: #231842;
+  --color-soft-200: #2e2150;
+  --color-navy-600: #5b4396;
+  --color-navy-700: #43306e;
+  --color-navy-800: #2e2052;
+}
+.dark .bg-white {
+  background-color: #171129;
+}
+.dark .text-navy-900 {
+  color: #f1eafb;
+}
+.dark .text-navy-800 {
+  color: #e6def3;
+}
+.dark .text-slate-400 {
+  color: #8e7fbf;
+}
+.dark .text-slate-500 {
+  color: #a99bcb;
+}
+.dark .text-slate-600 {
+  color: #bdb0de;
+}
+.dark .text-slate-700 {
+  color: #d8cff2;
+}
+.dark ::placeholder {
+  color: #8577b8;
+}
+.dark select option {
+  background-color: #1d1533;
+  color: #f1eafb;
+}
+
 html {
   scroll-behavior: smooth;
 }

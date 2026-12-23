@@ -6,6 +6,7 @@ import { ForgotPage, LoginPage, RegisterPage, ResetPage } from "./pages/AuthPage
 import { BillingPage } from "./pages/Billing";
 import { CreateSurveyPage } from "./pages/CreateSurvey";
 import { DashboardPage } from "./pages/Dashboard";
+import { HelpPage } from "./pages/HelpPage";
 import { Landing } from "./pages/Landing";
 import { PrivacyPage, TermsPage } from "./pages/Legal";
 import { ManageSurveyPage } from "./pages/ManageSurvey";
@@ -67,6 +68,8 @@ export default function App() {
     page = <ForgotPage />;
   } else if (route === "/reset-password") {
     page = <ResetPage />;
+  } else if (route === "/help") {
+    page = <HelpPage />;
   } else if (route === "/privacy") {
     page = <PrivacyPage />;
   } else if (route === "/terms") {

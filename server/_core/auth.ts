@@ -8,9 +8,9 @@ import { generateToken, hashToken } from "./security";
 export const SESSION_COOKIE = "mirah_session";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type SafeUser = Pick<User, "id" | "email" | "displayName" | "role" | "locale" | "createdAt">;
+export type SafeUser = Pick<User, "id" | "email" | "displayName" | "instagram" | "role" | "locale" | "createdAt">;
 export function toSafeUser(u: User): SafeUser {
-  return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, locale: u.locale, createdAt: u.createdAt };
+  return { id: u.id, email: u.email, displayName: u.displayName, instagram: u.instagram ?? null, role: u.role, locale: u.locale, createdAt: u.createdAt };
 }
 
 function parseCookies(req: Request): Record<string, string> {

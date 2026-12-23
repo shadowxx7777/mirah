@@ -2,17 +2,34 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { dicts, type Dict, type Locale } from "./i18n/dict";
 import { api, type SafeUser } from "./lib/api";
 
+export type ThemeMode = "light" | "dark";
+
 interface AppState {
   user: SafeUser | null;
   ready: boolean;
   locale: Locale;
   t: Dict;
   setLocale: (l: Locale) => void;
+  theme: ThemeMode;
+  setTheme: (th: ThemeMode) => void;
+  toggleTheme: () => void;
   setUser: (u: SafeUser | null) => void;
   logout: () => Promise<void>;
   refreshMe: () => Promise<void>;
   route: string;
   navigate: (path: string) => void;
+}
+
+function initialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem("mirah:theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch { /* ignore */ }
+  try {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  } catch {
+    return "light";
+  }
 }
 
 const Ctx = createContext<AppState | null>(null);
@@ -35,6 +52,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SafeUser | null>(null);
   const [ready, setReady] = useState(false);
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [theme, setThemeState] = useState<ThemeMode>(initialTheme);
   const [route, setRoute] = useState(() => window.location.pathname);
 
   const navigate = useCallback((path: string) => {
@@ -70,6 +88,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     document.title = locale === "ar" ? "MIRAH — اكتشف الصورة التي لا تراها" : "MIRAH — See yourself through other eyes";
   }, [locale]);
 
+  const setTheme = useCallback((th: ThemeMode) => {
+    setThemeState(th);
+    try { localStorage.setItem("mirah:theme", th); } catch { /* ignore */ }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((prev) => {
+      const next: ThemeMode = prev === "dark" ? "light" : "dark";
+      try { localStorage.setItem("mirah:theme", next); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+  }, [theme]);
+
   const refreshMe = useCallback(async () => {
     try {
       const { user: u } = await api.me();
@@ -90,7 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   return (
-    <Ctx.Provider value={{ user, ready, locale, t: dicts[locale], setLocale, setUser, logout, refreshMe, route, navigate }}>
+    <Ctx.Provider value={{ user, ready, locale, t: dicts[locale], setLocale, theme, setTheme, toggleTheme, setUser, logout, refreshMe, route, navigate }}>
       {children}
     </Ctx.Provider>
   );

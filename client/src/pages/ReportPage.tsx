@@ -161,7 +161,7 @@ export function ReportPage({ id }: { id: string }) {
                   <ResponsiveContainer width="100%" height={330}>
                     <RadarChart data={chartData} outerRadius="72%">
                       <PolarGrid stroke="#E7DEF5" />
-                      <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "#2E2052", fontWeight: 700 }} />
+                      <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "#8A6D1B", fontWeight: 700 }} />
                       <PolarRadiusAxis domain={[0, 5]} tickCount={6} tick={{ fontSize: 10, fill: "#64748b" }} />
                       <Radar name={t.report.chartSelf} dataKey="self" stroke="#6D28D9" fill="#6D28D9" fillOpacity={0.28} strokeWidth={2} />
                       <Radar name={t.report.chartOthers} dataKey="others" stroke="#C9A227" fill="#C9A227" fillOpacity={0.38} strokeWidth={2} />
@@ -178,7 +178,7 @@ export function ReportPage({ id }: { id: string }) {
                     <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#ECE3F8" horizontal={false} />
                       <XAxis type="number" domain={[0, 5]} tick={{ fontSize: 11 }} />
-                      <YAxis type="category" dataKey="axis" width={92} tick={{ fontSize: 11, fill: "#2E2052", fontWeight: 700 }} />
+                      <YAxis type="category" dataKey="axis" width={92} tick={{ fontSize: 11, fill: "#8A6D1B", fontWeight: 700 }} />
                       <Tooltip />
                       <Legend />
                       <Bar dataKey="self" name={t.report.chartSelf} fill="#6D28D9" radius={[0, 6, 6, 0]} barSize={12} />
