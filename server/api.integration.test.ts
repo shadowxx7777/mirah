@@ -125,6 +125,13 @@ describe("MIRAH end-to-end API", () => {
     const texts = (report.json.comments as { text: string }[]).map((c) => c.text);
     expect(texts).toContain("شخص رائع ومتعاون");
     expect(texts.join(" ")).not.toContain("غبي");
+    // Anonymous raters: individual ratings visible WITHOUT name/id/date after threshold.
+    const anon = report.json.anonymousResponses as Record<string, unknown>[];
+    expect(anon.length).toBe(6); // 5 clean + 1 held-comment response (scores still counted)
+    for (const a of anon) {
+      expect(Object.keys(a).sort()).toEqual(["comment", "scores"]);
+      expect((a.scores as Record<string, number>).confidence).toBeGreaterThanOrEqual(2);
+    }
     // No respondent-identifying fields in report payload:
     const raw = JSON.stringify(report.json);
     expect(raw).not.toContain("respondentHash");
@@ -262,6 +269,8 @@ describe("MIRAH end-to-end API", () => {
     expect(report.json.namedResponses[0].scores.confidence).toBe(5);
     expect(report.json.namedResponses[0].comment).toBe("Great!");
     expect(JSON.stringify(report.json)).not.toContain("ShouldNotAppear");
+    // Below threshold: anonymous individual ratings are NOT exposed yet.
+    expect(report.json.anonymousResponses).toHaveLength(0);
   });
 
   it("rejects unauthenticated access to private endpoints", async () => {

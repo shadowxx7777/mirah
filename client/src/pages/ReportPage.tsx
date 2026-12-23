@@ -267,6 +267,28 @@ export function ReportPage({ id }: { id: string }) {
         </Card>
       )}
 
+      {report.anonymousResponses && report.anonymousResponses.length > 0 && (
+        <Card className="mt-5 p-6">
+          <h2 className="font-black text-navy-900 flex items-center gap-2"><Badge tone="soft">{report.anonymousResponses.length}</Badge>{t.report.anonT}</h2>
+          <p className="mt-1 text-xs font-semibold text-slate-500 leading-relaxed">{t.report.anonSub}</p>
+          <div className="mt-4 space-y-4">
+            {report.anonymousResponses.map((n, idx) => (
+              <div key={idx} className="rounded-2xl border border-line bg-mist p-4">
+                <p className="font-black text-navy-900">{t.report.anonRater}</p>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {AXES.map((a) => (
+                    <span key={a.key} className="inline-flex items-center gap-1 rounded-full bg-white border border-line px-2.5 py-1 text-xs font-bold text-navy-800">
+                      {axisLabel(a.key)} <b dir="ltr">{n.scores[a.key] ?? "–"}/5</b>
+                    </span>
+                  ))}
+                </div>
+                {n.comment && <p className="mt-3 text-[15px] leading-relaxed text-slate-700 font-medium">«{n.comment}»</p>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <div className="mt-6 rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex gap-2 text-sm font-semibold text-amber-900 leading-relaxed">
         <Info size={18} className="shrink-0 mt-0.5" />
         <span>{t.report.disclaimer}</span>

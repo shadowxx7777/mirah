@@ -58,6 +58,13 @@ export interface NamedResponse {
   createdAt: string;
 }
 
+export interface AnonymousResponse {
+  // Individual rating shown WITHOUT any identity: no name, no id, no date,
+  // shuffled order. `comment` is null when held/removed/empty.
+  comment: string | null;
+  scores: ScoreMap;
+}
+
 export interface ReportResult {
   surveyId: string;
   title: string;
@@ -70,6 +77,9 @@ export interface ReportResult {
   // Only raters who explicitly opted in to show their name. Anonymous
   // respondents NEVER appear here (no name is stored for them at all).
   namedResponses: NamedResponse[];
+  // Raters who hid their identity: their individual ratings are shown
+  // without a name (see AnonymousResponse) once the minimum threshold is met.
+  anonymousResponses: AnonymousResponse[];
 }
 
 function shuffle<T>(arr: T[]): T[] {
@@ -130,6 +140,7 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
 
   if (responseCount < settings.minRespondents) {
     // Aggregates stay hidden, but consented named ratings are visible to the owner.
+    // Anonymous individual ratings stay hidden below the threshold (small-group protection).
     return {
       surveyId: survey.id,
       title: survey.title,
@@ -140,8 +151,25 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
       insights: [],
       comments: [],
       namedResponses,
+      anonymousResponses: [],
     };
   }
+
+  // Anonymous individual ratings: shown without name/id/date, shuffled.
+  const anonRows = await db
+    .select({
+      id: responses.id,
+      comment: responses.comment,
+      commentStatus: responses.commentStatus,
+    })
+    .from(responses)
+    .where(and(eq(responses.surveyId, survey.id), eq(responses.isNamed, false)));
+  const anonymousResponses: AnonymousResponse[] = shuffle(
+    anonRows.map((r) => ({
+      comment: r.commentStatus === "clean" && r.comment.trim().length > 0 ? r.comment.trim() : null,
+      scores: byResponse.get(r.id) ?? {},
+    })),
+  );
 
   const comparisons = computeComparisons(selfRatings, [...byResponse.values()]);
 
@@ -164,5 +192,6 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
     insights: buildInsights(comparisons),
     comments: shuffle(cleanComments).slice(0, 50),
     namedResponses,
+    anonymousResponses,
   };
 }

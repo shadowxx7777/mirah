@@ -48,6 +48,11 @@ export interface NamedResponse {
   createdAt: string;
 }
 
+export interface AnonymousResponse {
+  comment: string | null;
+  scores: Record<string, number>;
+}
+
 export interface ReportData {
   surveyId: string;
   title: string;
@@ -58,6 +63,7 @@ export interface ReportData {
   insights: { kind: string; axis?: string; value?: number }[];
   comments: { id: string; text: string }[];
   namedResponses: NamedResponse[];
+  anonymousResponses: AnonymousResponse[];
 }
 
 export interface PaymentRow {

@@ -114,7 +114,7 @@ export const ar = {
   publicSurvey: {
     intro: "يريد رأيك بصدق. أنت من يقرر: يمكنك إخفاء هويتك تماماً، أو إظهار اسمك إن رغبت — الخيار لك وحدك.",
     identityT: "كيف تظهر في هذا التقييم؟",
-    identityHide: "إخفاء هويتي تماماً", identityHideDesc: "لن يرى صاحب الاستطلاع اسمك ولا أي معلومة عنك — تصل درجاتك مجمّعة مع غيرها فقط.",
+    identityHide: "إخفاء هويتي تماماً", identityHideDesc: "لن يرى صاحب الاستطلاع اسمك أبداً — ستظهر درجاتك وتعليقك دون اسمك ودون تاريخ إرسالك، بعد اكتمال الحد الأدنى من المشاركين.",
     identityShow: "إظهار اسمي", identityShowDesc: "سيظهر اسمك له ليرى تقييمك بالاسم مباشرة (درجاتك وتعليقك).",
     yourName: "اسمك الذي سيظهر", yourNamePh: "مثال: سارة م.",
     nameWarn: "تنبيه: باختيار «إظهار اسمي» سيتمكن صاحب الاستطلاع من رؤية اسمك ودرجاتك كل محور على حدة.",
@@ -144,6 +144,8 @@ export const ar = {
     chartSelf: "أرى نفسي", chartOthers: "يراني الآخرون",
     chartRadar: "مقارنة شاملة", chartBars: "انطباع الآخرين لكل محور", chartCompare: "وجهاً لوجه لكل محور",
     namedT: "تقييمات وصلتك بالاسم", namedSub: "هؤلاء المقيّمون اختاروا بأنفسهم إظهار أسمائهم، فتظهر لك تقييماتهم كاملة بالاسم. المقيّمون المجهولون لا يظهرون هنا أبداً.",
+    anonT: "تقييمات مجهولة الاسم", anonSub: "مقيّمون أخفوا هويتهم: تظهر تقييماتهم الفردية هنا دون اسم ودون تاريخ وبترتيب عشوائي، بعد بلوغ الحد الأدنى من المشاركين.",
+    anonRater: "مقيّم مجهول",
     printBtn: "طباعة / حفظ التقرير",
   },
   billing: {
@@ -192,7 +194,7 @@ export const ar = {
     privacyBody: [
       "نجمع فقط ما يحتاجه MIRAH ليعمل: بريد حسابك واسمك المعروض وكلمة مرور مشفرة (hash)، واستطلاعاتك وتقييمات الآخرين المرتبطة بها، وسجلات دفع بمراجع العمليات.",
       "المقيّمون لا يحتاجون حساباً. لا نطلب أسماءهم أو بريدهم. لحماية الخصوصية ومنع التكرار نخزّن بصمة مشتقة (hash) من رمز جهاز المتصفح وعنوان IP دون تخزين العنوان نفسه، ولا تُعرض هذه البصمات لصاحب الاستطلاع أبداً.",
-      "لا يرى صاحب الحساب إلا أرقاماً مجمّعة بعد بلوغ حد أدنى آمن من المشاركين يحدده المدير. لا تُعرض هويات المقيّمين المجهولين ولا أوقات إرسالهم ولا ترتيب إجاباتهم لأي مستخدم. الاستثناء الوحيد: من اختار طوعاً إظهار اسمه عند التقييم يظهر اسمه وتقييمه المفصّل لصاحب الاستطلاع بموافقته الصريحة.",
+      "لا يرى صاحب الحساب الأرقام المجمّعة ولا التقييمات المجهولة الفردية قبل بلوغ حد أدنى آمن من المشاركين يحدده المدير. لا تُعرض هويات المقيّمين المجهولين ولا أوقات إرسالهم ولا ترتيب إجاباتهم لأي مستخدم؛ وتظهر تقييماتهم الفردية دون اسم ودون تاريخ وبترتيب عشوائي بعد بلوغ الحد الأدنى فقط. الاستثناء الآخر: من اختار طوعاً إظهار اسمه عند التقييم يظهر اسمه وتقييمه المفصّل لصاحب الاستطلاع بموافقته الصريحة.",
       "التعليقات الحرة قد تُحجب تلقائياً إذا بدت مسيئة، بانتظار مراجعة الإدارة. يمكنك حذف حسابك وبياناتك في أي وقت من صفحة الإعدادات؛ تُحفظ سجلات مرجعية مالية مجهولة المصدر (دون ربط بهويتك) لأغراض التدقيق.",
       "لا نبيع بياناتك ولا نستخدمها للإعلانات. تُحفظ الجلسات في Cookies آمنة httpOnly، وتُشفّر كلمات المرور بخوارزمية scrypt.",
     ],
@@ -326,7 +328,7 @@ export const en: Dict = {
   publicSurvey: {
     intro: "They'd like your honest opinion. You decide: stay fully anonymous, or show your name if you wish — the choice is entirely yours.",
     identityT: "How will you appear in this rating?",
-    identityHide: "Hide my identity completely", identityHideDesc: "The owner will never see your name or any identifying info — your scores arrive only aggregated with others'.",
+    identityHide: "Hide my identity completely", identityHideDesc: "The owner will never see your name — your scores and comment appear without your name and without a submission date, once the minimum number of respondents is reached.",
     identityShow: "Show my name", identityShowDesc: "Your name will appear to them so they can see your rating by name (scores and comment).",
     yourName: "The name that will be shown", yourNamePh: "Example: Sarah M.",
     nameWarn: "Note: choosing “Show my name” lets the survey owner see your name and your individual score on every axis.",
@@ -356,6 +358,8 @@ export const en: Dict = {
     chartSelf: "I see myself", chartOthers: "Others see me",
     chartRadar: "Overall comparison", chartBars: "Others' impression per axis", chartCompare: "Head-to-head per axis",
     namedT: "Ratings that arrived with a name", namedSub: "These raters chose themselves to show their names, so you see their full ratings by name. Anonymous raters never appear here.",
+    anonT: "Anonymous ratings", anonSub: "Raters who hid their identity: their individual ratings appear here without a name, without a date and in shuffled order, once the minimum respondents threshold is reached.",
+    anonRater: "Anonymous rater",
     printBtn: "Print / save report",
   },
   billing: {
@@ -404,7 +408,7 @@ export const en: Dict = {
     privacyBody: [
       "We collect only what MIRAH needs to work: your account email, display name and hashed password, your surveys and the ratings linked to them, and payment records with transaction references.",
       "Raters need no account. We don't ask for their names or emails. To protect privacy and prevent duplicates, we store a derived hash of a browser-device token and of the IP address — never the raw address — and these hashes are never shown to the survey owner.",
-      "Owners see only aggregate numbers after an admin-set safe minimum of respondents is reached. Anonymous raters' identities, submission times and answer ordering are never exposed. The sole exception: a rater who voluntarily chooses to show their name appears by name with their detailed rating to the owner, by explicit consent.",
+      "Owners see neither aggregate numbers nor individual anonymous ratings before an admin-set safe minimum of respondents is reached. Anonymous raters' identities, submission times and answer ordering are never exposed; their individual ratings appear without a name, without a date and in shuffled order only after that minimum. The other exception: a rater who voluntarily chooses to show their name appears by name with their detailed rating to the owner, by explicit consent.",
       "Free-text comments may be held automatically if they appear abusive, pending admin review. You can delete your account and data at any time from Settings; anonymised financial references are retained for audit without linking to your identity.",
       "We never sell your data or use it for advertising. Sessions use httpOnly secure cookies, and passwords are hashed with scrypt.",
     ],
