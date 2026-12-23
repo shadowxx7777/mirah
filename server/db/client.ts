@@ -1,8 +1,37 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { eq } from "drizzle-orm";
 import type { PgDatabase } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
+
+/**
+ * One-time admin bootstrap for fresh deployments (e.g. Render):
+ * if BOOTSTRAP_ADMIN_EMAIL/PASSWORD are set, ensure that account exists as admin.
+ * Password is set ONLY at creation; later restarts never overwrite it.
+ */
+async function maybeBootstrapAdmin(db: Db) {
+  const email = (process.env.BOOTSTRAP_ADMIN_EMAIL ?? "").trim().toLowerCase();
+  const password = process.env.BOOTSTRAP_ADMIN_PASSWORD ?? "";
+  if (!email || password.length < 8) return;
+  const { hashPassword } = await import("../_core/security");
+  const [existing] = await db.select().from(schema.users).where(eq(schema.users.email, email));
+  if (existing) {
+    if (existing.role !== "admin") {
+      await db.update(schema.users).set({ role: "admin", status: "active" }).where(eq(schema.users.id, existing.id));
+      console.log(`[bootstrap] promoted existing user to admin: ${email}`);
+    }
+    return;
+  }
+  await db.insert(schema.users).values({
+    email,
+    passwordHash: await hashPassword(password),
+    displayName: (process.env.BOOTSTRAP_ADMIN_NAME ?? "MIRAH Admin").trim() || "MIRAH Admin",
+    role: "admin",
+    status: "active",
+  });
+  console.log(`[bootstrap] created initial admin: ${email}`);
+}
 
 export type Db = PgDatabase<any, typeof schema>;
 
@@ -32,6 +61,7 @@ async function init(): Promise<Db> {
     const pool = new pg.Pool({ connectionString: databaseUrl });
     const db = drizzle(pool, { schema }) as unknown as Db;
     await migrate(db as never, { migrationsFolder: migrations });
+    await maybeBootstrapAdmin(db);
     console.log("[db] PostgreSQL connected, migrations applied");
     return db;
   }
@@ -46,6 +76,7 @@ async function init(): Promise<Db> {
   const client = inMemory ? new PGlite() : new PGlite(dataDir);
   const db = drizzle(client, { schema }) as unknown as Db;
   await migrate(db as never, { migrationsFolder: migrations });
+  await maybeBootstrapAdmin(db);
   console.log(`[db] PGlite ${inMemory ? "(in-memory)" : `at ${dataDir}`}, migrations applied`);
   return db;
 }
