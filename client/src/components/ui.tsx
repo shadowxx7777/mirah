@@ -18,7 +18,7 @@ export function Logo({ dark = false }: { dark?: boolean }) {
 }
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "soft" | "ghost" | "danger" | "outlineWhite";
+  variant?: "primary" | "soft" | "ghost" | "danger" | "outlineWhite" | "gold";
   size?: "sm" | "md" | "lg";
 };
 
@@ -27,6 +27,7 @@ export function Button({ variant = "primary", size = "md", className = "", ...pr
     // Signature MIRAH button: violet-black gradient, gold glow shadow, pill shape
     primary:
       "text-white bg-gradient-to-br from-navy-600 via-navy-800 to-navy-950 ring-1 ring-soft-500/50 shadow-[0_12px_28px_-8px_rgba(201,162,39,0.55)] hover:shadow-[0_16px_34px_-8px_rgba(201,162,39,0.75)] hover:-translate-y-0.5",
+    gold: "text-navy-950 bg-gradient-to-br from-soft-300 via-soft-400 to-soft-500 ring-1 ring-soft-600/50 shadow-[0_14px_32px_-8px_rgba(201,162,39,0.7)] hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-8px_rgba(201,162,39,0.9)]",
     soft: "bg-soft-100 text-navy-800 ring-1 ring-line hover:bg-soft-200 hover:-translate-y-px",
     ghost: "text-navy-800 hover:bg-soft-100",
     danger: "bg-gradient-to-br from-red-500 to-red-700 text-white shadow-[0_10px_24px_-8px_rgba(220,38,38,0.55)] hover:-translate-y-px",

@@ -45,7 +45,7 @@ export function Landing() {
               </h1>
               <p className="mt-5 text-soft-200 text-lg leading-relaxed">{t.hero.sub}</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Button size="lg" className="!bg-white !text-navy-900 hover:!bg-soft-100" onClick={() => navigate(user ? "/dashboard" : "/register")}>
+                <Button size="lg" variant="gold" onClick={() => navigate(user ? "/dashboard" : "/register")}>
                   {t.hero.ctaStart} <ArrowLeft size={18} className="rtl:rotate-0 ltr:rotate-180" />
                 </Button>
                 <Button size="lg" variant="outlineWhite" onClick={() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" })}>
@@ -183,7 +183,7 @@ export function Landing() {
           <Card className="p-8 md:p-10 text-center !bg-gradient-to-b !from-navy-800 !to-navy-900 text-white border-0">
             <h2 className="text-2xl md:text-3xl font-black">{t.cta.title}</h2>
             <p className="mt-3 text-soft-200">{t.cta.sub}</p>
-            <Button size="lg" className="mt-6 !bg-white !text-navy-900 hover:!bg-soft-100" onClick={() => navigate(user ? "/dashboard" : "/register")}>
+            <Button size="lg" variant="gold" className="mt-6" onClick={() => navigate(user ? "/dashboard" : "/register")}>
               {t.hero.ctaStart}
             </Button>
           </Card>
