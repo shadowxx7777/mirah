@@ -114,7 +114,7 @@ export const ar = {
   publicSurvey: {
     intro: "يريد رأيك بصدق. أنت من يقرر: يمكنك إخفاء هويتك تماماً، أو إظهار اسمك إن رغبت — الخيار لك وحدك.",
     identityT: "كيف تظهر في هذا التقييم؟",
-    identityHide: "إخفاء هويتي تماماً", identityHideDesc: "لن يرى صاحب الاستطلاع اسمك أبداً — ستظهر درجاتك وتعليقك دون اسمك ودون تاريخ إرسالك، بعد اكتمال الحد الأدنى من المشاركين.",
+    identityHide: "إخفاء هويتي تماماً", identityHideDesc: "لن يرى صاحب الاستطلاع اسمك أبداً — ستظهر درجاتك وتعليقك دون اسمك ودون تاريخ إرسالك.",
     identityShow: "إظهار اسمي", identityShowDesc: "سيظهر اسمك له ليرى تقييمك بالاسم مباشرة (درجاتك وتعليقك).",
     yourName: "اسمك الذي سيظهر", yourNamePh: "مثال: سارة م.",
     nameWarn: "تنبيه: باختيار «إظهار اسمي» سيتمكن صاحب الاستطلاع من رؤية اسمك ودرجاتك كل محور على حدة.",
@@ -125,7 +125,7 @@ export const ar = {
   },
   report: {
     title: "تقرير MIRAH", sub: "صورتك الذاتية مقابل صورتك في عيون الآخرين — من تجميعات مجهولة المصدر.",
-    belowT: "التقرير لم يكتمل بعد", belowD: "حمايةً لخصوصية المشاركين، لا نعرض أي نتائج قبل وصول الحد الأدنى الآمن من التقييمات. شارك رابطك مع مزيد من الأشخاص.",
+    belowT: "التقرير لم يكتمل بعد", belowD: "تظهر المتوسطات والمقارنة الشاملة بعد بلوغ الحد الأدنى الآمن من التقييمات. أما الإجابات الفردية — بالاسم لمن اختار إظهاره، ومجهولة الاسم لمن أخفى هويته — فتظهر لك فوراً في الأسفل دون أي اسم للمجهولين. شارك رابطك مع مزيد من الأشخاص لتكتمل المقارنة.",
     responsesSoFar: "تقييم ورد حتى الآن", needed: "الحد الأدنى المطلوب",
     meanSelf: "متوسطي الذاتي", meanOthers: "متوسط الآخرين",
     colAxis: "المحور", colSelf: "أرى نفسي", colOthers: "يراني الآخرون", colGap: "الفجوة",
@@ -174,7 +174,8 @@ export const ar = {
   results: {
     title: "نتائج الاستطلاع", avg: "المتوسط", answers: "إجابة", yes: "نعم", no: "لا",
     textsT: "الإجابات النصية", namedAnswersT: "إجابات وصلتك بالاسم",
-    belowD: "تظهر النتائج المجمّعة بعد بلوغ الحد الأدنى من المشاركين، حمايةً لخصوصية المجهولين. تظهر إجابات من أظهر اسمه لصاحب الاستطلاع فوراً بموافقته.",
+    belowD: "تظهر المتوسطات والتوزيعات المجمّعة بعد بلوغ الحد الأدنى من المشاركين. أما الإجابات الفردية فتظهر لك فوراً: بالاسم لمن اختار، ومجهولة الاسم لمن أخفى هويته.",
+    anonT: "إجابات مجهولة الاسم", anonSub: "مقيّمون أخفوا هويتهم: إجاباتهم الفردية كاملة هنا دون اسم ودون تاريخ وبترتيب عشوائي.",
     openBtn: "عرض النتائج",
   },
   billing: {
@@ -237,7 +238,7 @@ export const ar = {
     privacyBody: [
       "نجمع فقط ما يحتاجه MIRAH ليعمل: بريد حسابك واسمك المعروض وكلمة مرور مشفرة (hash)، واستطلاعاتك وتقييمات الآخرين المرتبطة بها، وسجلات دفع بمراجع العمليات.",
       "المقيّمون لا يحتاجون حساباً. لا نطلب أسماءهم أو بريدهم. لحماية الخصوصية ومنع التكرار نخزّن بصمة مشتقة (hash) من رمز جهاز المتصفح وعنوان IP دون تخزين العنوان نفسه، ولا تُعرض هذه البصمات لصاحب الاستطلاع أبداً.",
-      "لا يرى صاحب الحساب الأرقام المجمّعة ولا التقييمات المجهولة الفردية قبل بلوغ حد أدنى آمن من المشاركين يحدده المدير. لا تُعرض هويات المقيّمين المجهولين ولا أوقات إرسالهم ولا ترتيب إجاباتهم لأي مستخدم؛ وتظهر تقييماتهم الفردية دون اسم ودون تاريخ وبترتيب عشوائي بعد بلوغ الحد الأدنى فقط. الاستثناء الآخر: من اختار طوعاً إظهار اسمه عند التقييم يظهر اسمه وتقييمه المفصّل لصاحب الاستطلاع بموافقته الصريحة.",
+      "لا يرى صاحب الحساب الأرقام المجمّعة (المتوسطات والمقارنات) قبل بلوغ حد أدنى آمن من المشاركين يحدده المدير. لا تُعرض هويات المقيّمين المجهولين ولا أوقات إرسالهم ولا ترتيب إجاباتهم لأي مستخدم أبداً؛ وتظهر تقييماتهم الفردية (الدرجات والتعليق) دون اسم ودون تاريخ وبترتيب عشوائي فور إرسالها. ومن اختار طوعاً إظهار اسمه عند التقييم يظهر اسمه وتقييمه المفصّل لصاحب الاستطلاع بموافقته الصريحة.",
       "التعليقات الحرة قد تُحجب تلقائياً إذا بدت مسيئة، بانتظار مراجعة الإدارة. يمكنك حذف حسابك وبياناتك في أي وقت من صفحة الإعدادات؛ تُحفظ سجلات مرجعية مالية مجهولة المصدر (دون ربط بهويتك) لأغراض التدقيق.",
       "لا نبيع بياناتك ولا نستخدمها للإعلانات. تُحفظ الجلسات في Cookies آمنة httpOnly، وتُشفّر كلمات المرور بخوارزمية scrypt.",
     ],
@@ -371,7 +372,7 @@ export const en: Dict = {
   publicSurvey: {
     intro: "They'd like your honest opinion. You decide: stay fully anonymous, or show your name if you wish — the choice is entirely yours.",
     identityT: "How will you appear in this rating?",
-    identityHide: "Hide my identity completely", identityHideDesc: "The owner will never see your name — your scores and comment appear without your name and without a submission date, once the minimum number of respondents is reached.",
+    identityHide: "Hide my identity completely", identityHideDesc: "The owner will never see your name — your scores and comment appear without your name and without a submission date.",
     identityShow: "Show my name", identityShowDesc: "Your name will appear to them so they can see your rating by name (scores and comment).",
     yourName: "The name that will be shown", yourNamePh: "Example: Sarah M.",
     nameWarn: "Note: choosing “Show my name” lets the survey owner see your name and your individual score on every axis.",
@@ -382,7 +383,7 @@ export const en: Dict = {
   },
   report: {
     title: "MIRAH Report", sub: "Your self-image versus your image in others' eyes — from anonymous aggregates.",
-    belowT: "Report not ready yet", belowD: "To protect respondents' privacy, we show no results until a safe minimum of ratings is reached. Share your link with more people.",
+    belowT: "Report not ready yet", belowD: "Averages and the full comparison appear once a safe minimum of ratings is reached. Individual answers — by name for those who chose it, anonymous for those who hid it — already appear below, with no names for anonymous raters. Share your link to complete the comparison.",
     responsesSoFar: "ratings received so far", needed: "Required minimum",
     meanSelf: "My self average", meanOthers: "Others' average",
     colAxis: "Axis", colSelf: "I see myself", colOthers: "Others see me", colGap: "Gap",
@@ -431,7 +432,8 @@ export const en: Dict = {
   results: {
     title: "Survey results", avg: "Average", answers: "answers", yes: "Yes", no: "No",
     textsT: "Text answers", namedAnswersT: "Answers received by name",
-    belowD: "Aggregated results appear once the minimum respondents is reached, protecting anonymous raters. Answers from people who showed their name appear to the owner immediately, by their consent.",
+    belowD: "Aggregated averages and distributions appear once the minimum respondents is reached. Individual answers appear immediately: by name for those who chose it, anonymous for those who hid their identity.",
+    anonT: "Anonymous answers", anonSub: "Raters who hid their identity: their full individual answers appear here without a name, without a date, shuffled.",
     openBtn: "View results",
   },
   billing: {
@@ -494,7 +496,7 @@ export const en: Dict = {
     privacyBody: [
       "We collect only what MIRAH needs to work: your account email, display name and hashed password, your surveys and the ratings linked to them, and payment records with transaction references.",
       "Raters need no account. We don't ask for their names or emails. To protect privacy and prevent duplicates, we store a derived hash of a browser-device token and of the IP address — never the raw address — and these hashes are never shown to the survey owner.",
-      "Owners see neither aggregate numbers nor individual anonymous ratings before an admin-set safe minimum of respondents is reached. Anonymous raters' identities, submission times and answer ordering are never exposed; their individual ratings appear without a name, without a date and in shuffled order only after that minimum. The other exception: a rater who voluntarily chooses to show their name appears by name with their detailed rating to the owner, by explicit consent.",
+      "Owners do not see aggregate numbers (averages and comparisons) before an admin-set safe minimum of respondents is reached. Anonymous raters' identities, submission times and answer ordering are never exposed; their individual ratings (scores and comment) appear without a name, without a date and in shuffled order as soon as they are submitted. A rater who voluntarily chooses to show their name appears by name with their detailed rating to the owner, by explicit consent.",
       "Free-text comments may be held automatically if they appear abusive, pending admin review. You can delete your account and data at any time from Settings; anonymised financial references are retained for audit without linking to your identity.",
       "We never sell your data or use it for advertising. Sessions use httpOnly secure cookies, and passwords are hashed with scrypt.",
     ],

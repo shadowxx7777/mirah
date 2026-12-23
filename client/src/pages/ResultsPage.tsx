@@ -125,6 +125,33 @@ export function ResultsPage({ id }: { id: string }) {
         })}
       </div>
 
+      {data.anonymousAnswers && data.anonymousAnswers.length > 0 && (
+        <Card className="mt-6 p-6">
+          <h2 className="font-black text-navy-900 flex items-center gap-2"><Badge tone="soft">{data.anonymousAnswers.length}</Badge>{t.results.anonT}</h2>
+          <p className="mt-1 text-xs font-semibold text-slate-500">{t.results.anonSub}</p>
+          <div className="mt-4 space-y-4">
+            {data.anonymousAnswers.map((n, idx) => (
+              <div key={idx} className="rounded-2xl border border-line bg-mist p-4">
+                <p className="font-black text-navy-900">{t.report.anonRater}</p>
+                <ul className="mt-3 space-y-1.5">
+                  {data.questions.map((q, i) => {
+                    const v = n.answers[q.id];
+                    if (v === undefined) return null;
+                    return (
+                      <li key={q.id} className="text-sm leading-relaxed">
+                        <span className="font-bold text-navy-900"><span dir="ltr">{i + 1}.</span> {qText(q)}:</span>{" "}
+                        <span className="font-semibold text-slate-700">{answerText(q, v)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {n.comment && <p className="mt-2 text-[15px] font-medium text-slate-700">«{n.comment}»</p>}
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {data.namedResponses.length > 0 && (
         <Card className="mt-6 p-6">
           <h2 className="font-black text-navy-900">{t.results.namedAnswersT}</h2>

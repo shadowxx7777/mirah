@@ -179,24 +179,9 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
       createdAt: n.createdAt.toISOString(),
     }));
 
-  if (responseCount < settings.minRespondents) {
-    // Aggregates stay hidden, but consented named ratings are visible to the owner.
-    // Anonymous individual ratings stay hidden below the threshold (small-group protection).
-    return {
-      surveyId: survey.id,
-      title: survey.title,
-      responseCount,
-      minRespondents: settings.minRespondents,
-      belowThreshold: true,
-      comparisons: [],
-      insights: [],
-      comments: [],
-      namedResponses,
-      anonymousResponses: [],
-    };
-  }
-
-  // Anonymous individual ratings: shown without name/id/date, shuffled.
+  // Anonymous individual ratings: shown WITHOUT a name/id/date, shuffled —
+  // always visible to the owner (product decision: answers are never hidden;
+  // only aggregate averages/comparisons remain behind the minimum threshold).
   const anonRows = await db
     .select({
       id: responses.id,
@@ -211,6 +196,23 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
       scores: byResponse.get(r.id) ?? {},
     })),
   );
+
+  if (responseCount < settings.minRespondents) {
+    // Averages/comparisons stay hidden below the threshold, but individual
+    // answers (named by consent, anonymous without any name) are visible.
+    return {
+      surveyId: survey.id,
+      title: survey.title,
+      responseCount,
+      minRespondents: settings.minRespondents,
+      belowThreshold: true,
+      comparisons: [],
+      insights: [],
+      comments: [],
+      namedResponses,
+      anonymousResponses,
+    };
+  }
 
   const comparisons = computeComparisons(selfRatings, [...byResponse.values()]);
 
@@ -267,6 +269,11 @@ export interface SurveyResults {
     answers: Record<string, number | string | boolean>;
     createdAt: string;
   }[];
+  // Individual answers from raters who hid their identity: no name/id/date, shuffled, always visible.
+  anonymousAnswers: {
+    comment: string | null;
+    answers: Record<string, number | string | boolean>;
+  }[];
 }
 
 export async function buildResults(db: Db, surveyId: string, ownerId: string): Promise<SurveyResults> {
@@ -309,6 +316,10 @@ export async function buildResults(db: Db, surveyId: string, ownerId: string): P
     let avg: number | null = null;
     const counts: Record<string, number> = {};
     const texts: string[] = [];
+    // Text answers are individual answers: always visible (no names attached).
+    if (q.type === "text") {
+      texts.push(...shuffle(values.filter((v): v is string => typeof v === "string")).slice(0, 100));
+    }
     if (!belowThreshold) {
       if (q.type === "rating") {
         const nums = values.filter((v): v is number => typeof v === "number");
@@ -320,8 +331,6 @@ export async function buildResults(db: Db, surveyId: string, ownerId: string): P
       } else if (q.type === "yesno") {
         counts["yes"] = values.filter((v) => v === true).length;
         counts["no"] = values.filter((v) => v === false).length;
-      } else if (q.type === "text") {
-        texts.push(...shuffle(values.filter((v): v is string => typeof v === "string")).slice(0, 100));
       }
     }
     return {
@@ -349,6 +358,15 @@ export async function buildResults(db: Db, surveyId: string, ownerId: string): P
       createdAt: r.createdAt.toISOString(),
     }));
 
+  const anonymousAnswers = shuffle(
+    respRows
+      .filter((r) => !r.isNamed)
+      .map((r) => ({
+        comment: r.commentStatus === "clean" && r.comment.trim().length > 0 ? r.comment.trim() : null,
+        answers: answersByResponse.get(r.id) ?? {},
+      })),
+  );
+
   return {
     surveyId: survey.id,
     title: survey.title,
@@ -358,5 +376,6 @@ export async function buildResults(db: Db, surveyId: string, ownerId: string): P
     belowThreshold,
     questions,
     namedResponses,
+    anonymousAnswers,
   };
 }

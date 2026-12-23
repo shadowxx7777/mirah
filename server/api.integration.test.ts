@@ -269,8 +269,10 @@ describe("MIRAH end-to-end API", () => {
     expect(report.json.namedResponses[0].scores.confidence).toBe(5);
     expect(report.json.namedResponses[0].comment).toBe("Great!");
     expect(JSON.stringify(report.json)).not.toContain("ShouldNotAppear");
-    // Below threshold: anonymous individual ratings are NOT exposed yet.
-    expect(report.json.anonymousResponses).toHaveLength(0);
+    // Below threshold: averages stay hidden, but the anonymous ANSWER is visible (no name).
+    expect(report.json.anonymousResponses).toHaveLength(1);
+    expect(report.json.anonymousResponses[0].scores.confidence).toBe(2);
+    expect(Object.keys(report.json.anonymousResponses[0]).sort()).toEqual(["comment", "scores"]);
   });
 
   it("general 25-question survey: template, answering, results, and overall summary", async () => {
@@ -401,8 +403,26 @@ describe("MIRAH end-to-end API", () => {
     });
     expect(good.status).toBe(201);
 
+    // Anonymous custom-survey answers are also visible immediately (without a name).
+    const anonGood = await req(`/api/public/surveys/${created.json.token}/responses`, {
+      method: "POST",
+      body: {
+        scores: {},
+        answers: { q1: 2, q2: "o1", q4: false },
+        comment: "anon comment",
+        respondentToken: "d-custom-anon",
+        website: "",
+      },
+    });
+    expect(anonGood.status).toBe(201);
+
     const results = await req(`/api/surveys/${created.json.id}/results`, { cookie: cookieD });
-    expect(results.json.belowThreshold).toBe(true); // only 1 response
+    expect(results.json.belowThreshold).toBe(true); // only 2 responses (< 6 minimum in this DB)
+    expect(results.json.anonymousAnswers).toHaveLength(1);
+    expect(results.json.anonymousAnswers[0].answers.q1).toBe(2);
+    expect(results.json.anonymousAnswers[0].answers.q2).toBe("o1");
+    expect(results.json.anonymousAnswers[0].comment).toBe("anon comment");
+    expect(Object.keys(results.json.anonymousAnswers[0]).sort()).toEqual(["answers", "comment"]);
     expect(results.json.namedResponses).toHaveLength(1);
     expect(results.json.namedResponses[0].name).toBe("سامي");
     expect(results.json.namedResponses[0].answers.q1).toBe(4);

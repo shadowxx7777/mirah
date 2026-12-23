@@ -56,6 +56,10 @@ export interface SurveyResultsData {
     answers: Record<string, number | string | boolean>;
     createdAt: string;
   }[];
+  anonymousAnswers: {
+    comment: string | null;
+    answers: Record<string, number | string | boolean>;
+  }[];
 }
 
 export interface Quota {
