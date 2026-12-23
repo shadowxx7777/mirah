@@ -160,11 +160,11 @@ export function ReportPage({ id }: { id: string }) {
                 <div dir="ltr">
                   <ResponsiveContainer width="100%" height={330}>
                     <RadarChart data={chartData} outerRadius="72%">
-                      <PolarGrid stroke="#d6e6f8" />
-                      <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "#12315f", fontWeight: 700 }} />
+                      <PolarGrid stroke="#E7DEF5" />
+                      <PolarAngleAxis dataKey="axis" tick={{ fontSize: 11, fill: "#2E2052", fontWeight: 700 }} />
                       <PolarRadiusAxis domain={[0, 5]} tickCount={6} tick={{ fontSize: 10, fill: "#64748b" }} />
-                      <Radar name={t.report.chartSelf} dataKey="self" stroke="#0A2450" fill="#0A2450" fillOpacity={0.28} strokeWidth={2} />
-                      <Radar name={t.report.chartOthers} dataKey="others" stroke="#3B82C4" fill="#3B82C4" fillOpacity={0.35} strokeWidth={2} />
+                      <Radar name={t.report.chartSelf} dataKey="self" stroke="#6D28D9" fill="#6D28D9" fillOpacity={0.28} strokeWidth={2} />
+                      <Radar name={t.report.chartOthers} dataKey="others" stroke="#C9A227" fill="#C9A227" fillOpacity={0.38} strokeWidth={2} />
                       <Legend />
                       <Tooltip />
                     </RadarChart>
@@ -176,13 +176,13 @@ export function ReportPage({ id }: { id: string }) {
                 <div dir="ltr">
                   <ResponsiveContainer width="100%" height={330}>
                     <BarChart data={chartData} layout="vertical" margin={{ left: 8, right: 16 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#ECE3F8" horizontal={false} />
                       <XAxis type="number" domain={[0, 5]} tick={{ fontSize: 11 }} />
-                      <YAxis type="category" dataKey="axis" width={92} tick={{ fontSize: 11, fill: "#12315f", fontWeight: 700 }} />
+                      <YAxis type="category" dataKey="axis" width={92} tick={{ fontSize: 11, fill: "#2E2052", fontWeight: 700 }} />
                       <Tooltip />
                       <Legend />
-                      <Bar dataKey="self" name={t.report.chartSelf} fill="#0A2450" radius={[0, 6, 6, 0]} barSize={12} />
-                      <Bar dataKey="others" name={t.report.chartOthers} fill="#3B82C4" radius={[0, 6, 6, 0]} barSize={12} />
+                      <Bar dataKey="self" name={t.report.chartSelf} fill="#6D28D9" radius={[0, 6, 6, 0]} barSize={12} />
+                      <Bar dataKey="others" name={t.report.chartOthers} fill="#C9A227" radius={[0, 6, 6, 0]} barSize={12} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

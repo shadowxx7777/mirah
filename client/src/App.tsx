@@ -11,7 +11,9 @@ import { PrivacyPage, TermsPage } from "./pages/Legal";
 import { ManageSurveyPage } from "./pages/ManageSurvey";
 import { PublicSurveyPage } from "./pages/PublicSurvey";
 import { ReportPage } from "./pages/ReportPage";
+import { ResultsPage } from "./pages/ResultsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SummaryPage } from "./pages/SummaryPage";
 import { useApp } from "./store";
 
 function Redirect({ to }: { to: string }) {
@@ -50,6 +52,7 @@ export default function App() {
   let page: ReactNode;
   const publicMatch = route.match(/^\/r\/([^/]+)$/);
   const reportMatch = route.match(/^\/dashboard\/surveys\/([^/]+)\/report$/);
+  const resultsMatch = route.match(/^\/dashboard\/surveys\/([^/]+)\/results$/);
   const manageMatch = route.match(/^\/dashboard\/surveys\/([^/]+)$/);
 
   if (publicMatch) {
@@ -72,6 +75,10 @@ export default function App() {
     page = <RequireUser><DashboardPage /></RequireUser>;
   } else if (route === "/dashboard/surveys/new") {
     page = <RequireUser><CreateSurveyPage /></RequireUser>;
+  } else if (route === "/dashboard/summary") {
+    page = <RequireUser><SummaryPage /></RequireUser>;
+  } else if (resultsMatch) {
+    page = <RequireUser><ResultsPage id={resultsMatch[1]} /></RequireUser>;
   } else if (reportMatch) {
     page = <RequireUser><ReportPage id={reportMatch[1]} /></RequireUser>;
   } else if (manageMatch) {

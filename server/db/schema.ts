@@ -79,7 +79,11 @@ export const surveys = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     token: text("token").notNull().unique(),
     title: text("title").default("").notNull(),
-    selfRatings: jsonb("self_ratings").notNull(),
+    selfRatings: jsonb("self_ratings").default({}).notNull(),
+    // Survey template kind: personality (MIRAH axes) | general (25Q) | skills | custom
+    kind: text("kind").default("personality").notNull(),
+    // StoredQuestion[] for non-personality kinds (empty for personality).
+    questions: jsonb("questions").default([]).notNull(),
     // How this survey was funded: consumes a free-window slot or a paid credit.
     quotaSource: text("quota_source").default("free").notNull(),
     status: surveyStatusEnum("status").default("active").notNull(),
@@ -127,6 +131,22 @@ export const responseScores = pgTable(
     pk: primaryKey({ columns: [t.responseId, t.axis] }),
     scoreCheck: check("response_scores_score_range", sql`${t.score} >= 1 AND ${t.score} <= 5`),
     axisIdx: index("response_scores_axis_idx").on(t.axis),
+  }),
+);
+
+export const responseAnswers = pgTable(
+  "response_answers",
+  {
+    responseId: uuid("response_id")
+      .notNull()
+      .references(() => responses.id, { onDelete: "cascade" }),
+    questionId: text("question_id").notNull(),
+    // rating: number 1-5 · choice: option id · yesno: boolean · text: string
+    value: jsonb("value").notNull(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.responseId, t.questionId] }),
+    questionIdx: index("response_answers_question_idx").on(t.questionId),
   }),
 );
 

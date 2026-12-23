@@ -1,4 +1,4 @@
-import { BarChart3, Copy, ExternalLink, Link2, Plus, Wallet } from "lucide-react";
+import { BarChart3, Copy, ExternalLink, Link2, PieChart, Plus, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { PageWrap } from "../components/Layout";
 import { Badge, Button, Card, ProgressBar, Spinner } from "../components/ui";
@@ -35,7 +35,10 @@ export function DashboardPage() {
           <h1 className="text-3xl font-black text-navy-900">{t.dashboard.title}</h1>
           <p className="mt-1 text-slate-600">{user ? `${t.dashboard.sub} — ${user.displayName}` : t.dashboard.sub}</p>
         </div>
-        <Button size="lg" onClick={() => navigate("/dashboard/surveys/new")}><Plus size={18} />{t.dashboard.createT}</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="soft" size="lg" onClick={() => navigate("/dashboard/summary")}><PieChart size={18} />{t.summary.openDashboard}</Button>
+          <Button size="lg" onClick={() => navigate("/dashboard/surveys/new")}><Plus size={18} />{t.dashboard.createT}</Button>
+        </div>
       </div>
 
       {quota && (
@@ -68,6 +71,7 @@ export function DashboardPage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <h3 className="font-extrabold text-navy-900 truncate">{s.title || t.dashboard.untitled}</h3>
                   <Badge tone={s.status === "active" ? "green" : "amber"}>{s.status === "active" ? t.dashboard.active : t.dashboard.closed}</Badge>
+                  <Badge tone="soft">{t.kinds[s.kind as keyof typeof t.kinds] ?? s.kind}</Badge>
                 </div>
                 <p className="mt-1 text-sm text-slate-500 flex items-center gap-1.5">
                   <Link2 size={14} className="shrink-0" />
@@ -78,7 +82,7 @@ export function DashboardPage() {
               <div className="flex flex-wrap gap-2">
                 <Button variant="soft" size="sm" onClick={() => void copyLink(s)}><Copy size={15} />{copiedId === s.id ? t.common.copied : t.common.copy}</Button>
                 <Button variant="soft" size="sm" onClick={() => window.open(`/r/${s.token}`, "_blank")}><ExternalLink size={15} />{t.common.open}</Button>
-                <Button size="sm" onClick={() => navigate(`/dashboard/surveys/${s.id}/report`)}><BarChart3 size={15} />{t.common.viewReport}</Button>
+                <Button size="sm" onClick={() => navigate(s.kind === "personality" ? `/dashboard/surveys/${s.id}/report` : `/dashboard/surveys/${s.id}/results`)}><BarChart3 size={15} />{s.kind === "personality" ? t.common.viewReport : t.results.openBtn}</Button>
                 <Button variant="outlineWhite" className="!border-line !text-navy-800 hover:!bg-soft-100" size="sm" onClick={() => navigate(`/dashboard/surveys/${s.id}`)}>{t.common.manage}</Button>
               </div>
             </Card>

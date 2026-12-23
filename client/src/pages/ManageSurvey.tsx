@@ -71,6 +71,7 @@ export function ManageSurveyPage({ id }: { id: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl md:text-3xl font-black text-navy-900">{survey.title || t.dashboard.untitled}</h1>
         <Badge tone={survey.status === "active" ? "green" : "amber"}>{survey.status === "active" ? t.dashboard.active : t.dashboard.closed}</Badge>
+        <Badge tone="soft">{t.kinds[survey.kind as keyof typeof t.kinds] ?? survey.kind}</Badge>
       </div>
       {error && <div className="mt-4"><Alert>{error}</Alert></div>}
 
@@ -104,11 +105,26 @@ export function ManageSurveyPage({ id }: { id: string }) {
           <div className="mt-2"><ProgressBar value={survey.responseCount} max={minResp} /></div>
         </div>
 
-        <Button className="mt-6 w-full" size="lg" onClick={() => navigate(`/dashboard/surveys/${survey.id}/report`)}>
-          <BarChart3 size={18} /> {t.common.viewReport}
+        <Button className="mt-6 w-full" size="lg" onClick={() => navigate(survey.kind === "personality" ? `/dashboard/surveys/${survey.id}/report` : `/dashboard/surveys/${survey.id}/results`)}>
+          <BarChart3 size={18} /> {survey.kind === "personality" ? t.common.viewReport : t.results.openBtn}
         </Button>
       </Card>
 
+      {survey.kind !== "personality" && (survey.questions?.length ?? 0) > 0 && (
+        <Card className="mt-5 p-6">
+          <h2 className="font-extrabold text-navy-900">{t.builder.previewQ} ({survey.questions.length})</h2>
+          <ol className="mt-3 space-y-2">
+            {survey.questions.map((q, i) => (
+              <li key={q.id} className="flex items-center justify-between gap-3 rounded-2xl bg-mist border border-line px-4 py-2.5">
+                <span className="text-sm font-bold text-navy-900"><span dir="ltr">{i + 1}.</span> {locale === "ar" ? q.ar : q.en}</span>
+                <Badge tone="soft">{t.qtypes[q.type]}</Badge>
+              </li>
+            ))}
+          </ol>
+        </Card>
+      )}
+
+      {survey.kind === "personality" && (
       <Card className="mt-5 p-6">
         <h2 className="font-extrabold text-navy-900">{t.manage.selfEdit}</h2>
         {savedMsg && <div className="mt-3"><Alert tone="green">{t.manage.savedSelf}</Alert></div>}
@@ -126,6 +142,7 @@ export function ManageSurveyPage({ id }: { id: string }) {
           setTimeout(() => setSavedMsg(false), 3000);
         })}>{t.manage.saveSelf}</Button>
       </Card>
+      )}
 
       <Card className="mt-5 p-6 space-y-5">
         <h2 className="font-extrabold text-navy-900">{t.manage.danger}</h2>

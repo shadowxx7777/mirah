@@ -273,6 +273,143 @@ describe("MIRAH end-to-end API", () => {
     expect(report.json.anonymousResponses).toHaveLength(0);
   });
 
+  it("general 25-question survey: template, answering, results, and overall summary", async () => {
+    const regD = await req("/api/auth/register", {
+      method: "POST",
+      body: { email: "d@test.dev", password: "Password123", displayName: "Dana", locale: "en" },
+    });
+    expect(regD.status).toBe(201);
+    const cookieD = regD.cookie;
+
+    // Personality survey with 6 full-score responses (minRespondents is 6 by now in this DB).
+    const pSurvey = await req("/api/surveys", { method: "POST", cookie: cookieD, body: { title: "P", kind: "personality", selfRatings: allScores(3) } });
+    expect(pSurvey.status).toBe(201);
+    for (let i = 0; i < 6; i++) {
+      const r = await req(`/api/public/surveys/${pSurvey.json.token}/responses`, {
+        method: "POST",
+        body: { scores: allScores(5), comment: "", respondentToken: `d-personality-${i}`, website: "" },
+      });
+      expect(r.status, JSON.stringify(r.json)).toBe(201);
+    }
+
+    // General template: exactly 25 mixed-type questions, no self-ratings needed.
+    const gSurvey = await req("/api/surveys", { method: "POST", cookie: cookieD, body: { title: "G", kind: "general" } });
+    expect(gSurvey.status).toBe(201);
+    expect(gSurvey.json.kind).toBe("general");
+    expect(gSurvey.json.questions).toHaveLength(25);
+    const types = new Set(gSurvey.json.questions.map((q: any) => q.type));
+    expect(types.has("rating") && types.has("choice") && types.has("yesno") && types.has("text")).toBe(true);
+
+    const pub = await req(`/api/public/surveys/${gSurvey.json.token}`, {});
+    expect(pub.json.kind).toBe("general");
+    expect(pub.json.questions).toHaveLength(25);
+
+    const buildAnswers = (qs: any[]) => {
+      const out: Record<string, unknown> = {};
+      for (const q of qs) {
+        if (q.type === "rating") out[q.id] = 5;
+        else if (q.type === "choice") out[q.id] = q.options[0].id;
+        else if (q.type === "yesno") out[q.id] = true;
+        else out[q.id] = "نص تجريبي";
+      }
+      return out;
+    };
+    const answers = buildAnswers(pub.json.questions);
+
+    // Below threshold after 1 response: aggregated counts hidden.
+    const first = await req(`/api/public/surveys/${gSurvey.json.token}/responses`, {
+      method: "POST",
+      body: { scores: {}, answers, comment: "", respondentToken: "d-general-0", website: "" },
+    });
+    expect(first.status).toBe(201);
+    const below = await req(`/api/surveys/${gSurvey.json.id}/results`, { cookie: cookieD });
+    expect(below.json.belowThreshold).toBe(true);
+
+    // NOTE: an earlier test raised minRespondents to 6 in this shared DB, so 6 are needed.
+    for (let i = 1; i < 6; i++) {
+      const r = await req(`/api/public/surveys/${gSurvey.json.token}/responses`, {
+        method: "POST",
+        body: { scores: {}, answers, comment: "", respondentToken: `d-general-${i}`, website: "" },
+      });
+      expect(r.status).toBe(201);
+    }
+    const results = await req(`/api/surveys/${gSurvey.json.id}/results`, { cookie: cookieD });
+    expect(results.json.belowThreshold).toBe(false);
+    expect(results.json.questions).toHaveLength(25);
+    const firstRating = results.json.questions.find((q: any) => q.type === "rating");
+    expect(firstRating.avg).toBe(5);
+    const firstChoice = results.json.questions.find((q: any) => q.type === "choice");
+    expect(firstChoice.counts[firstChoice.options[0].id]).toBe(6);
+    const firstYesNo = results.json.questions.find((q: any) => q.type === "yesno");
+    expect(firstYesNo.counts.yes).toBe(6);
+    const firstText = results.json.questions.find((q: any) => q.type === "text");
+    expect(firstText.texts).toHaveLength(6);
+
+    // Overall summary across BOTH surveys.
+    const summary = await req("/api/surveys/summary", { cookie: cookieD });
+    expect(summary.status).toBe(200);
+    expect(summary.json.totalSurveys).toBe(2);
+    expect(summary.json.totalResponses).toBe(12); // 6 personality + 6 general
+    expect(summary.json.belowThreshold).toBe(false);
+    expect(summary.json.comparisons).toHaveLength(10);
+    expect(summary.json.comparisons[0].others).toBe(5);
+    const pRow = summary.json.perSurvey.find((s: any) => s.id === pSurvey.json.id);
+    const gRow = summary.json.perSurvey.find((s: any) => s.id === gSurvey.json.id);
+    expect(pRow.othersAvg).toBe(5);
+    expect(gRow.othersAvg).toBeNull();
+  });
+
+  it("custom survey: builder questions, validation, and named answers", async () => {
+    const loginD = await req("/api/auth/login", { method: "POST", body: { email: "d@test.dev", password: "Password123" } });
+    const cookieD = loginD.cookie;
+    const created = await req("/api/surveys", {
+      method: "POST",
+      cookie: cookieD,
+      body: {
+        title: "Custom",
+        kind: "custom",
+        questions: [
+          { text: "سرعة الأداء", type: "rating", required: true },
+          { text: "الأسلوب المفضل", type: "choice", options: ["سريع", "دقيق"], required: true },
+          { text: "ملاحظاتك", type: "text", required: false },
+          { text: "ترشحه لفريقك؟", type: "yesno", required: true },
+        ],
+      },
+    });
+    expect(created.status).toBe(201);
+    expect(created.json.questions).toHaveLength(4);
+    expect(created.json.questions[1].options).toHaveLength(2);
+
+    // Missing required answers -> 400.
+    const bad = await req(`/api/public/surveys/${created.json.token}/responses`, {
+      method: "POST",
+      body: { scores: {}, answers: {}, comment: "", respondentToken: "d-custom-bad", website: "" },
+    });
+    expect(bad.status).toBe(400);
+
+    const good = await req(`/api/public/surveys/${created.json.token}/responses`, {
+      method: "POST",
+      body: {
+        scores: {},
+        answers: { q1: 4, q2: "o2", q4: true },
+        comment: "",
+        respondentToken: "d-custom-1",
+        website: "",
+        revealName: true,
+        raterName: "سامي",
+      },
+    });
+    expect(good.status).toBe(201);
+
+    const results = await req(`/api/surveys/${created.json.id}/results`, { cookie: cookieD });
+    expect(results.json.belowThreshold).toBe(true); // only 1 response
+    expect(results.json.namedResponses).toHaveLength(1);
+    expect(results.json.namedResponses[0].name).toBe("سامي");
+    expect(results.json.namedResponses[0].answers.q1).toBe(4);
+    expect(results.json.namedResponses[0].answers.q2).toBe("o2");
+    expect(results.json.namedResponses[0].answers.q4).toBe(true);
+  });
+
   it("rejects unauthenticated access to private endpoints", async () => {
     const r = await req("/api/surveys");
     expect(r.status).toBe(401);

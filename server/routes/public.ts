@@ -17,6 +17,8 @@ publicRouter.get("/surveys/:token", asyncHandler(async (req, res) => {
     title: survey.title,
     ownerFirstName: ownerName.split(" ")[0] ?? ownerName,
     status: survey.status,
+    kind: survey.kind ?? "personality",
+    questions: survey.questions ?? [],
   });
 }));
 
@@ -34,6 +36,6 @@ publicRouter.post("/surveys/:token/responses", asyncHandler(async (req, res) => 
   await submitResponse(db, req.params.token, input.scores as never, input.comment, input.respondentToken, hashIp(ip), {
     revealName: input.revealName,
     raterName: input.raterName,
-  });
+  }, input.answers ?? {});
   res.status(201).json({ success: true });
 }));

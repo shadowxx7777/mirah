@@ -7,14 +7,55 @@ export interface SafeUser {
   createdAt: string;
 }
 
+export interface StoredQuestion {
+  id: string;
+  type: "rating" | "text" | "choice" | "yesno";
+  ar: string;
+  en: string;
+  required: boolean;
+  options?: { id: string; ar: string; en: string }[];
+}
+
 export interface Survey {
   id: string;
   token: string;
   title: string;
   status: "active" | "closed";
+  kind: string;
+  questions: StoredQuestion[];
   selfRatings: Record<string, number>;
   responseCount: number;
   createdAt: string;
+}
+
+export interface QuestionResult {
+  id: string;
+  type: string;
+  ar: string;
+  en: string;
+  required: boolean;
+  options?: { id: string; ar: string; en: string }[];
+  avg: number | null;
+  count: number;
+  counts: Record<string, number>;
+  texts: string[];
+}
+
+export interface SurveyResultsData {
+  surveyId: string;
+  title: string;
+  kind: string;
+  responseCount: number;
+  minRespondents: number;
+  belowThreshold: boolean;
+  questions: QuestionResult[];
+  namedResponses: {
+    id: string;
+    name: string;
+    comment: string | null;
+    answers: Record<string, number | string | boolean>;
+    createdAt: string;
+  }[];
 }
 
 export interface Quota {
@@ -64,6 +105,29 @@ export interface ReportData {
   comments: { id: string; text: string }[];
   namedResponses: NamedResponse[];
   anonymousResponses: AnonymousResponse[];
+}
+
+export interface PerSurveySummary {
+  id: string;
+  title: string;
+  status: string;
+  kind: string;
+  responseCount: number;
+  namedCount: number;
+  othersAvg: number | null;
+}
+
+export interface OverallSummary {
+  totalSurveys: number;
+  activeSurveys: number;
+  totalResponses: number;
+  namedCount: number;
+  anonymousCount: number;
+  minRespondents: number;
+  belowThreshold: boolean;
+  comparisons: AxisComparison[];
+  insights: { kind: string; axis?: string; value?: number }[];
+  perSurvey: PerSurveySummary[];
 }
 
 export interface PaymentRow {
@@ -138,8 +202,14 @@ export const api = {
     request("/api/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) }),
 
   quota: () => request<Quota>("/api/surveys/quota"),
-  createSurvey: (body: { title: string; selfRatings: Record<string, number> }) =>
-    request<Survey>("/api/surveys", { method: "POST", body: JSON.stringify(body) }),
+  overallSummary: () => request<OverallSummary>("/api/surveys/summary"),
+  createSurvey: (body: {
+    title: string;
+    kind?: string;
+    selfRatings?: Record<string, number>;
+    questions?: { text: string; type: string; options?: string[]; required?: boolean }[];
+  }) => request<Survey>("/api/surveys", { method: "POST", body: JSON.stringify(body) }),
+  surveyResults: (id: string) => request<SurveyResultsData>(`/api/surveys/${id}/results`),
   listSurveys: () => request<{ surveys: Survey[] }>("/api/surveys"),
   getSurvey: (id: string) => request<Survey>(`/api/surveys/${id}`),
   updateSelfRatings: (id: string, selfRatings: Record<string, number>) =>
@@ -153,9 +223,16 @@ export const api = {
     request(`/api/surveys/comments/${responseId}/flag`, { method: "POST", body: JSON.stringify({ reason }) }),
 
   publicSurvey: (token: string) =>
-    request<{ title: string; ownerFirstName: string; status: string }>(`/api/public/surveys/${token}`),
-  submitResponse: (token: string, body: { scores: Record<string, number>; comment: string; respondentToken: string; website: string; revealName?: boolean; raterName?: string }) =>
-    request(`/api/public/surveys/${token}/responses`, { method: "POST", body: JSON.stringify(body) }),
+    request<{ title: string; ownerFirstName: string; status: string; kind: string; questions: StoredQuestion[] }>(`/api/public/surveys/${token}`),
+  submitResponse: (token: string, body: {
+    scores?: Record<string, number>;
+    answers?: Record<string, number | string | boolean>;
+    comment: string;
+    respondentToken: string;
+    website: string;
+    revealName?: boolean;
+    raterName?: string;
+  }) => request(`/api/public/surveys/${token}/responses`, { method: "POST", body: JSON.stringify(body) }),
 
   publicSettings: () => request<PublicSettings>("/api/billing/public-settings"),
   createPayment: (reference: string) =>

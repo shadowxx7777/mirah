@@ -1,14 +1,14 @@
 import { Star } from "lucide-react";
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 export function Logo({ dark = false }: { dark?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true" className="shrink-0 drop-shadow-sm">
-        <rect x="8" y="4" width="48" height="56" rx="12" fill="#0A2450" />
-        <rect x="16" y="12" width="32" height="40" rx="7" fill="#EAF2FD" />
-        <path d="M24 44 L35 20 L41 20 L30 44 Z" fill="#3B82C4" opacity="0.55" />
-        <path d="M33 44 L42 26 L45 26 L36 44 Z" fill="#0A2450" opacity="0.25" />
+        <rect x="8" y="4" width="48" height="56" rx="12" fill="#17102B" stroke="#C9A227" strokeWidth="2" />
+        <rect x="16" y="12" width="32" height="40" rx="7" fill="#F3EAD3" />
+        <path d="M24 44 L35 20 L41 20 L30 44 Z" fill="#C9A227" opacity="0.75" />
+        <path d="M33 44 L42 26 L45 26 L36 44 Z" fill="#7C3AED" opacity="0.45" />
       </svg>
       <span className={`text-[22px] font-black tracking-[0.18em] leading-none ${dark ? "text-navy-900" : "text-white"}`}>
         MIRAH
@@ -24,20 +24,22 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ variant = "primary", size = "md", className = "", ...props }: BtnProps) {
   const variants: Record<string, string> = {
-    primary: "bg-navy-800 text-white hover:bg-navy-700 shadow-card",
-    soft: "bg-soft-100 text-navy-800 hover:bg-soft-200",
+    // Signature MIRAH button: violet-black gradient, gold glow shadow, pill shape
+    primary:
+      "text-white bg-gradient-to-br from-navy-600 via-navy-800 to-navy-950 ring-1 ring-soft-500/50 shadow-[0_12px_28px_-8px_rgba(201,162,39,0.55)] hover:shadow-[0_16px_34px_-8px_rgba(201,162,39,0.75)] hover:-translate-y-0.5",
+    soft: "bg-soft-100 text-navy-800 ring-1 ring-line hover:bg-soft-200 hover:-translate-y-px",
     ghost: "text-navy-800 hover:bg-soft-100",
-    danger: "bg-red-600 text-white hover:bg-red-700",
-    outlineWhite: "border border-white/40 text-white hover:bg-white/10",
+    danger: "bg-gradient-to-br from-red-500 to-red-700 text-white shadow-[0_10px_24px_-8px_rgba(220,38,38,0.55)] hover:-translate-y-px",
+    outlineWhite: "border border-soft-400/60 text-white hover:bg-white/10 backdrop-blur-sm",
   };
   const sizes = {
-    sm: "px-3 py-1.5 text-sm rounded-xl",
-    md: "px-4 py-2.5 text-sm rounded-2xl",
-    lg: "px-6 py-3.5 text-base rounded-2xl",
+    sm: "px-4 py-1.5 text-sm rounded-full",
+    md: "px-5 py-2.5 text-sm rounded-full",
+    lg: "px-7 py-3.5 text-base rounded-full",
   };
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 font-bold transition active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 font-extrabold tracking-wide transition-all duration-200 active:scale-[0.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`}
       {...props}
     />
   );
@@ -62,6 +64,10 @@ export const inputCls =
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputCls} ${props.className ?? ""}`} />;
+}
+
+export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select {...props} className={`${inputCls} cursor-pointer ${props.className ?? ""}`} />;
 }
 
 export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {

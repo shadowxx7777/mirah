@@ -7,7 +7,8 @@ import { contentFlags, responses, surveys } from "../db/schema";
 import { currentUser, requireUser } from "../_core/auth";
 import { err } from "../_core/errors";
 import { generateToken } from "../_core/security";
-import { buildReport } from "../services/responseService";
+import { buildReport, buildResults } from "../services/responseService";
+import { buildOverallSummary } from "../services/summaryService";
 import { computeQuota, countResponses, createSurvey, getOwnedSurvey } from "../services/surveyService";
 import { asyncHandler, parseBody } from "./helpers";
 
@@ -20,6 +21,8 @@ function publicSurvey(s: typeof surveys.$inferSelect, responseCount: number) {
     token: s.token,
     title: s.title,
     status: s.status,
+    kind: s.kind ?? "personality",
+    questions: s.questions ?? [],
     selfRatings: s.selfRatings,
     responseCount,
     createdAt: s.createdAt,
@@ -31,10 +34,21 @@ surveysRouter.get("/quota", asyncHandler(async (req, res) => {
   res.json(await computeQuota(db, currentUser(req).id));
 }));
 
+// Overall summary across ALL the owner's surveys (must stay above /:id routes).
+surveysRouter.get("/summary", asyncHandler(async (req, res) => {
+  const db = await getDb();
+  res.json(await buildOverallSummary(db, currentUser(req).id));
+}));
+
 surveysRouter.post("/", asyncHandler(async (req, res) => {
   const input = parseBody(createSurveySchema, req.body);
   const db = await getDb();
-  const survey = await createSurvey(db, currentUser(req).id, input.title, input.selfRatings as never);
+  const survey = await createSurvey(db, currentUser(req).id, {
+    title: input.title,
+    kind: input.kind,
+    selfRatings: input.selfRatings as never,
+    customQuestions: input.questions,
+  });
   res.status(201).json(publicSurvey(survey, 0));
 }));
 
@@ -91,6 +105,13 @@ surveysRouter.get("/:id/report", asyncHandler(async (req, res) => {
   const db = await getDb();
   const report = await buildReport(db, req.params.id, currentUser(req).id);
   res.json(report);
+}));
+
+// Results for general / skills / custom surveys (per-question analytics).
+surveysRouter.get("/:id/results", asyncHandler(async (req, res) => {
+  const db = await getDb();
+  const results = await buildResults(db, req.params.id, currentUser(req).id);
+  res.json(results);
 }));
 
 // Owner flags a comment shown in their report (comment gets hidden pending admin review).

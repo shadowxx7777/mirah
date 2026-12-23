@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy-950: #060f24;
-  --color-navy-900: #081a3d;
-  --color-navy-800: #0a2450;
-  --color-navy-700: #12315f;
-  --color-navy-600: #1b4176;
-  --color-soft-600: #2568ad;
-  --color-soft-500: #3b82c4;
-  --color-soft-400: #6aa5dd;
-  --color-soft-300: #a8c8ec;
-  --color-soft-200: #d6e6f8;
-  --color-soft-100: #eaf2fd;
-  --color-mist: #f4f7fb;
-  --color-line: #dde7f3;
+  /* MIRAH identity: black-violet depth × metallic gold × violet accents */
+  --color-navy-950: #0a0812;
+  --color-navy-900: #120e1f;
+  --color-navy-800: #1d1533;
+  --color-navy-700: #2e2052;
+  --color-navy-600: #43306e;
+  --color-soft-600: #8a6d1b;
+  --color-soft-500: #c9a227;
+  --color-soft-400: #d9b84a;
+  --color-soft-300: #ebd9a7;
+  --color-soft-200: #e6def3;
+  --color-soft-100: #f3edfb;
+  --color-mist: #f8f5fc;
+  --color-line: #e2d8f0;
   --font-sans: "Inter", "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-  --shadow-card: 0 10px 30px -12px rgb(8 26 61 / 0.16);
-  --shadow-lift: 0 22px 50px -18px rgb(8 26 61 / 0.28);
+  --shadow-card: 0 10px 30px -12px rgb(23 16 43 / 0.20);
+  --shadow-lift: 0 22px 50px -18px rgb(23 16 43 / 0.34);
 }
 
 html {

@@ -21,20 +21,48 @@ export const scoresSchema = z
   .record(z.string(), z.number().int().min(1).max(5))
   .refine((v) => validateScoreMap(v), { message: "scores must cover all 10 axes with values 1-5" });
 
-export const createSurveySchema = z.object({
-  title: z.string().trim().max(120).optional().default(""),
-  selfRatings: scoresSchema,
+export const customQuestionSchema = z.object({
+  text: z.string().trim().min(1).max(300),
+  type: z.enum(["rating", "text", "choice", "yesno"]),
+  options: z.array(z.string().trim().min(1).max(120)).max(10).optional().default([]),
+  required: z.boolean().optional().default(true),
 });
+
+export const createSurveySchema = z
+  .object({
+    title: z.string().trim().max(120).optional().default(""),
+    kind: z.enum(["personality", "general", "skills", "custom"]).optional().default("personality"),
+    selfRatings: scoresSchema.optional(),
+    questions: z.array(customQuestionSchema).max(50).optional().default([]),
+  })
+  .refine((v) => v.kind !== "personality" || v.selfRatings !== undefined, {
+    message: "personality surveys require selfRatings",
+    path: ["selfRatings"],
+  })
+  .refine((v) => v.kind !== "custom" || v.questions.length >= 1, {
+    message: "custom surveys require at least 1 question",
+    path: ["questions"],
+  })
+  .refine((v) => v.kind !== "custom" || v.questions.every((q) => q.type !== "choice" || (q.options?.length ?? 0) >= 2), {
+    message: "choice questions require at least 2 options",
+    path: ["questions"],
+  });
 
 export const updateSelfRatingsSchema = z.object({ selfRatings: scoresSchema });
 
 export const submitResponseSchema = z.object({
-  scores: scoresSchema,
+  // Required (all 10 axes) only for personality surveys; enforced in service by kind.
+  scores: z.record(z.string(), z.number().int().min(1).max(5)).optional().default({}),
   comment: z.string().trim().max(500).optional().default(""),
   respondentToken: z.string().min(8).max(200),
   // Optional identity disclosure: only stored/shown if the rater explicitly opts in.
   revealName: z.boolean().optional().default(false),
   raterName: z.string().trim().max(60).optional().default(""),
+  // Answers for non-personality (general/skills/custom) surveys: questionId -> value
+  answers: z
+    .record(z.string(), z.union([z.number(), z.string().max(2000), z.boolean()]))
+    .optional()
+    .default({}),
   // honeypot: real users leave this empty
   website: z.string().max(200).optional().default(""),
 });

@@ -63,7 +63,7 @@ export function Landing() {
             <div className="mirah-float mx-auto w-full max-w-sm">
               <div className="relative overflow-hidden rounded-[2rem] border border-white/20 bg-gradient-to-b from-white/12 to-white/5 backdrop-blur p-6 shadow-lift mirah-shine">
                 <div className="flex items-center justify-between mb-5">
-                  <span className="inline-flex items-center gap-2 font-extrabold"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="6" width="44" height="52" rx="10" fill="none" stroke="#a8c8ec" strokeWidth="5" /><rect x="20" y="15" width="24" height="34" rx="5" fill="#a8c8ec" opacity="0.35" /></svg>{t.hero.mirrorLabel}</span>
+                  <span className="inline-flex items-center gap-2 font-extrabold"><svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="6" width="44" height="52" rx="10" fill="none" stroke="#EBD9A7" strokeWidth="5" /><rect x="20" y="15" width="24" height="34" rx="5" fill="#C9A227" opacity="0.55" /></svg>{t.hero.mirrorLabel}</span>
                   <Eye size={20} className="text-soft-300" />
                 </div>
                 <div className="space-y-4">

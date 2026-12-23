@@ -1,9 +1,10 @@
 import { CheckCircle2, Eye, Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AXES, type AxisKey } from "@shared/axes";
+import type { StoredQuestion } from "@shared/surveyTemplates";
 import { PageWrap } from "../components/Layout";
-import { Alert, Button, Card, Field, Input, Spinner, Stars, Textarea } from "../components/ui";
-import { api, errorText } from "../lib/api";
+import { Alert, Badge, Button, Card, Field, Input, Spinner, Stars, Textarea } from "../components/ui";
+import { api, errorText, type StoredQuestion as ApiQ } from "../lib/api";
 import { useApp } from "../store";
 
 function respondentTokenFor(token: string): string {
@@ -20,6 +21,8 @@ function respondentTokenFor(token: string): string {
   }
 }
 
+type AnswerValue = number | string | boolean;
+
 export function PublicSurveyPage({ token }: { token: string }) {
   const { t, locale } = useApp();
   const [loading, setLoading] = useState(true);
@@ -27,11 +30,14 @@ export function PublicSurveyPage({ token }: { token: string }) {
   const [ownerFirstName, setOwnerFirstName] = useState("");
   const [title, setTitle] = useState("");
   const [closed, setClosed] = useState(false);
+  const [kind, setKind] = useState("personality");
+  const [questions, setQuestions] = useState<StoredQuestion[]>([]);
   const [scores, setScores] = useState<Partial<Record<AxisKey, number>>>({});
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({});
   const [revealName, setRevealName] = useState(false);
   const [raterName, setRaterName] = useState("");
   const [comment, setComment] = useState("");
-  const [website, setWebsite] = useState(""); // honeypot
+  const [website, setWebsite] = useState("");
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,6 +49,8 @@ export function PublicSurveyPage({ token }: { token: string }) {
         setOwnerFirstName(s.ownerFirstName);
         setTitle(s.title);
         setClosed(s.status !== "active");
+        setKind(s.kind || "personality");
+        setQuestions((s.questions ?? []) as ApiQ[]);
       })
       .catch(() => setNotFound(true))
       .finally(() => setLoading(false));
@@ -63,20 +71,37 @@ export function PublicSurveyPage({ token }: { token: string }) {
     );
   }
 
+  const isPersonality = kind === "personality";
+
   async function submit() {
     if (revealName && raterName.trim().length < 2) {
       setError(locale === "ar" ? "أدخل الاسم الذي تريد إظهاره، أو اختر «إخفاء هويتي»" : "Enter the name you want to show, or choose “Hide my identity”");
       return;
     }
-    const missing = AXES.filter((a) => !scores[a.key]);
-    if (missing.length > 0) {
-      setError(locale === "ar" ? `يرجى تقييم كل المحاور (${missing.length} متبقٍ)` : `Please rate all axes (${missing.length} left)`);
-      return;
+    if (isPersonality) {
+      const missing = AXES.filter((a) => !scores[a.key]);
+      if (missing.length > 0) {
+        setError(locale === "ar" ? `يرجى تقييم كل المحاور (${missing.length} متبقٍ)` : `Please rate all axes (${missing.length} left)`);
+        return;
+      }
+    } else {
+      const missingQ = questions.filter((q) => {
+        if (!q.required) return false;
+        const v = answers[q.id];
+        if (v === undefined || v === null) return true;
+        if (typeof v === "string" && v.trim() === "") return true;
+        return false;
+      });
+      if (missingQ.length > 0) {
+        setError(locale === "ar" ? `يرجى الإجابة على الأسئلة المطلوبة (${missingQ.length} متبقٍ)` : `Please answer the required questions (${missingQ.length} left)`);
+        return;
+      }
     }
     setBusy(true); setError("");
     try {
       await api.submitResponse(token, {
-        scores: scores as Record<string, number>,
+        scores: isPersonality ? (scores as Record<string, number>) : {},
+        answers: isPersonality ? {} : answers,
         comment,
         respondentToken: respondentTokenFor(token),
         website,
@@ -89,6 +114,10 @@ export function PublicSurveyPage({ token }: { token: string }) {
       if (msg.includes("مسبقاً") || msg.toLowerCase().includes("already")) setAlreadyMsg(true);
       setError(msg);
     } finally { setBusy(false); }
+  }
+
+  function setAnswer(id: string, v: AnswerValue) {
+    setAnswers((a) => ({ ...a, [id]: v }));
   }
 
   return (
@@ -145,20 +174,88 @@ export function PublicSurveyPage({ token }: { token: string }) {
                 </div>
               )}
             </div>
-            <p className="mt-5 text-sm font-bold text-slate-600">{t.publicSurvey.rateEach}</p>
+
             {error && <div className="mt-4"><Alert>{error}</Alert></div>}
-            <div className="mt-4 space-y-1 divide-y divide-line">
-              {AXES.map((a) => (
-                <div key={a.key} className="py-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-                  <div className="sm:flex-1">
-                    <p className="font-extrabold text-navy-900">{locale === "ar" ? a.ar : a.en}</p>
-                    <p className="text-xs text-slate-500">{locale === "ar" ? a.hintAr : a.hintEn}</p>
-                  </div>
-                  <Stars value={scores[a.key] ?? 0} onChange={(v) => setScores((s) => ({ ...s, [a.key]: v }))} />
-                  <span className="sm:w-8 text-center font-black text-navy-800" dir="ltr">{scores[a.key] ?? "–"}/5</span>
+
+            {isPersonality ? (
+              <>
+                <p className="mt-5 text-sm font-bold text-slate-600">{t.publicSurvey.rateEach}</p>
+                <div className="mt-4 space-y-1 divide-y divide-line">
+                  {AXES.map((a) => (
+                    <div key={a.key} className="py-3.5 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                      <div className="sm:flex-1">
+                        <p className="font-extrabold text-navy-900">{locale === "ar" ? a.ar : a.en}</p>
+                        <p className="text-xs text-slate-500">{locale === "ar" ? a.hintAr : a.hintEn}</p>
+                      </div>
+                      <Stars value={scores[a.key] ?? 0} onChange={(v) => setScores((s) => ({ ...s, [a.key]: v }))} />
+                      <span className="sm:w-8 text-center font-black text-navy-800" dir="ltr">{scores[a.key] ?? "–"}/5</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </>
+            ) : (
+              <div className="mt-5 space-y-6">
+                {questions.map((q, idx) => {
+                  const qText = locale === "ar" ? q.ar : q.en;
+                  const val = answers[q.id];
+                  return (
+                    <div key={q.id} className="rounded-3xl border border-line bg-mist p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <p className="font-extrabold text-navy-900 leading-relaxed">
+                          <span dir="ltr">{idx + 1}.</span> {qText}
+                          {q.required && <span className="text-red-500"> *</span>}
+                        </p>
+                        <Badge tone="soft">{t.qtypes[q.type]}</Badge>
+                      </div>
+                      {q.type === "rating" && (
+                        <div className="mt-3 flex items-center gap-3">
+                          <Stars value={typeof val === "number" ? val : 0} onChange={(v) => setAnswer(q.id, v)} />
+                          <span className="font-black text-navy-800" dir="ltr">{typeof val === "number" ? `${val}/5` : "–/5"}</span>
+                        </div>
+                      )}
+                      {q.type === "choice" && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {(q.options ?? []).map((o) => (
+                            <button
+                              key={o.id}
+                              type="button"
+                              onClick={() => setAnswer(q.id, o.id)}
+                              className={`rounded-full px-4 py-2 text-sm font-extrabold cursor-pointer transition border ${val === o.id ? "bg-navy-800 text-white border-navy-800 shadow-card" : "bg-white text-navy-800 border-line hover:border-soft-400"}`}
+                            >
+                              {locale === "ar" ? o.ar : o.en}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {q.type === "yesno" && (
+                        <div className="mt-3 flex gap-2">
+                          {[true, false].map((b) => (
+                            <button
+                              key={String(b)}
+                              type="button"
+                              onClick={() => setAnswer(q.id, b)}
+                              className={`rounded-full px-6 py-2.5 text-sm font-extrabold cursor-pointer transition border ${val === b ? "bg-navy-800 text-white border-navy-800 shadow-card" : "bg-white text-navy-800 border-line hover:border-soft-400"}`}
+                            >
+                              {b ? t.results.yes : t.results.no}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {q.type === "text" && (
+                        <Textarea
+                          className="mt-3 bg-white"
+                          rows={3}
+                          maxLength={2000}
+                          value={typeof val === "string" ? val : ""}
+                          onChange={(e) => setAnswer(q.id, e.target.value)}
+                          placeholder={t.publicSurvey.textPh}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="mt-5">
               <Field label={t.publicSurvey.commentT}>
@@ -166,7 +263,6 @@ export function PublicSurveyPage({ token }: { token: string }) {
               </Field>
             </div>
 
-            {/* honeypot — hidden from humans */}
             <div aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0, overflow: "hidden" }}>
               <label>Website<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
             </div>

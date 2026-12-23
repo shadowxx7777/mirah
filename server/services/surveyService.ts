@@ -71,10 +71,29 @@ export async function computeQuota(db: Db, userId: string): Promise<Quota> {
   };
 }
 
-export async function createSurvey(db: Db, ownerId: string, title: string, selfRatings: ScoreMap) {
+export interface CreateSurveyInput {
+  title: string;
+  kind: string;
+  selfRatings?: ScoreMap;
+  customQuestions?: { text: string; type: "rating" | "text" | "choice" | "yesno"; options?: string[]; required?: boolean }[];
+}
+
+export async function createSurvey(db: Db, ownerId: string, input: CreateSurveyInput) {
   const quota = await computeQuota(db, ownerId);
   if (quota.remaining <= 0) {
     throw err.conflict("QUOTA_EXCEEDED", "استنفدت رصيدك المجاني لهذه الفترة والرصيد المدفوع. يمكنك شراء رصيد إضافي من صفحة الدفع");
+  }
+  const kind = input.kind || "personality";
+  let questions: unknown[] = [];
+  let selfRatings: ScoreMap = input.selfRatings ?? {};
+  if (kind === "general" || kind === "skills") {
+    const { expandTemplate } = await import("@shared/surveyTemplates");
+    questions = expandTemplate(kind);
+    selfRatings = {};
+  } else if (kind === "custom") {
+    const { expandCustom } = await import("@shared/surveyTemplates");
+    questions = expandCustom(input.customQuestions ?? []);
+    selfRatings = {};
   }
   const quotaSource = quota.freeRemainingInWindow > 0 ? "free" : "paid";
   const [survey] = await db
@@ -82,8 +101,10 @@ export async function createSurvey(db: Db, ownerId: string, title: string, selfR
     .values({
       ownerId,
       token: generateToken(24),
-      title: title.trim(),
+      title: input.title.trim(),
       selfRatings,
+      kind,
+      questions,
       quotaSource,
     })
     .returning();

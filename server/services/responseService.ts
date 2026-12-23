@@ -1,8 +1,9 @@
 import { and, eq } from "drizzle-orm";
-import { AXIS_KEYS, type ScoreMap } from "@shared/axes";
-import { buildInsights, computeComparisons, type AxisComparison } from "@shared/reportLogic";
+import { AXIS_KEYS, validateScoreMap, type ScoreMap } from "@shared/axes";
+import { buildInsights, computeComparisons, round1, type AxisComparison } from "@shared/reportLogic";
+import type { StoredQuestion } from "@shared/surveyTemplates";
 import type { Db } from "../db/client";
-import { responses, responseScores, surveys } from "../db/schema";
+import { responseAnswers, responses, responseScores, surveys } from "../db/schema";
 import { err } from "../_core/errors";
 import { containsProfanity } from "../_core/profanity";
 import { hashToken } from "../_core/security";
@@ -17,10 +18,41 @@ export async function submitResponse(
   respondentToken: string,
   ipHash: string,
   identity: { revealName?: boolean; raterName?: string } = {},
+  answers: Record<string, number | string | boolean> = {},
 ) {
   const [survey] = await db.select().from(surveys).where(eq(surveys.token, surveyToken));
   if (!survey) throw err.notFound();
   if (survey.status !== "active") throw err.conflict("SURVEY_CLOSED", "هذا الاستطلاع مغلق حالياً");
+
+  const kind = survey.kind ?? "personality";
+  const storedQuestions = ((survey.questions ?? []) as StoredQuestion[]);
+  if (kind === "personality") {
+    if (!validateScoreMap(scores)) {
+      throw err.badRequest("VALIDATION", "يرجى تقييم كل المحاور العشرة بدرجات من 1 إلى 5");
+    }
+  } else {
+    // Validate answers against this survey's questions.
+    for (const q of storedQuestions) {
+      const v = answers[q.id];
+      const missing = v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+      if (missing) {
+        if (q.required) throw err.badRequest("VALIDATION", "يرجى الإجابة على كل الأسئلة المطلوبة");
+        continue;
+      }
+      if (q.type === "rating" && !(typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 5)) {
+        throw err.badRequest("VALIDATION", "درجة التقييم يجب أن تكون بين 1 و5");
+      }
+      if (q.type === "choice" && !(typeof v === "string" && (q.options ?? []).some((o) => o.id === v))) {
+        throw err.badRequest("VALIDATION", "إجابة اختيار غير صالحة");
+      }
+      if (q.type === "yesno" && typeof v !== "boolean") {
+        throw err.badRequest("VALIDATION", "إجابة نعم/لا غير صالحة");
+      }
+      if (q.type === "text" && typeof v !== "string") {
+        throw err.badRequest("VALIDATION", "نص الإجابة غير صالح");
+      }
+    }
+  }
 
   const respondentHash = hashToken(respondentToken);
   const [dup] = await db
@@ -44,8 +76,17 @@ export async function submitResponse(
     .values({ surveyId: survey.id, comment: cleanComment, commentStatus, respondentHash, ipHash, raterName, isNamed })
     .returning({ id: responses.id });
 
-  for (const axis of AXIS_KEYS) {
-    await db.insert(responseScores).values({ responseId: inserted.id, axis, score: scores[axis] ?? 3 });
+  if (kind === "personality") {
+    for (const axis of AXIS_KEYS) {
+      await db.insert(responseScores).values({ responseId: inserted.id, axis, score: scores[axis] ?? 3 });
+    }
+  } else {
+    for (const q of storedQuestions) {
+      const v = answers[q.id];
+      if (v === undefined || v === null || (typeof v === "string" && v.trim() === "")) continue;
+      const value = q.type === "text" && typeof v === "string" ? v.trim().slice(0, 2000) : v;
+      await db.insert(responseAnswers).values({ responseId: inserted.id, questionId: q.id, value });
+    }
   }
   return { success: true };
 }
@@ -193,5 +234,129 @@ export async function buildReport(db: Db, surveyId: string, ownerId: string): Pr
     comments: shuffle(cleanComments).slice(0, 50),
     namedResponses,
     anonymousResponses,
+  };
+}
+
+// ---------- Results for general / skills / custom surveys ----------
+
+export interface QuestionResult {
+  id: string;
+  type: string;
+  ar: string;
+  en: string;
+  required: boolean;
+  options?: { id: string; ar: string; en: string }[];
+  avg: number | null;
+  count: number;
+  counts: Record<string, number>;
+  texts: string[];
+}
+
+export interface SurveyResults {
+  surveyId: string;
+  title: string;
+  kind: string;
+  responseCount: number;
+  minRespondents: number;
+  belowThreshold: boolean;
+  questions: QuestionResult[];
+  namedResponses: {
+    id: string;
+    name: string;
+    comment: string | null;
+    answers: Record<string, number | string | boolean>;
+    createdAt: string;
+  }[];
+}
+
+export async function buildResults(db: Db, surveyId: string, ownerId: string): Promise<SurveyResults> {
+  const survey = await getOwnedSurvey(db, surveyId, ownerId);
+  const settings = await getSettings(db);
+  const kind = survey.kind ?? "personality";
+  const storedQuestions = ((survey.questions ?? []) as StoredQuestion[]);
+  const responseCount = await countResponses(db, survey.id);
+  const belowThreshold = responseCount < settings.minRespondents;
+
+  const respRows = await db
+    .select({
+      id: responses.id,
+      raterName: responses.raterName,
+      isNamed: responses.isNamed,
+      comment: responses.comment,
+      commentStatus: responses.commentStatus,
+      createdAt: responses.createdAt,
+    })
+    .from(responses)
+    .where(eq(responses.surveyId, survey.id));
+
+  const answerRows = await db
+    .select({ responseId: responseAnswers.responseId, questionId: responseAnswers.questionId, value: responseAnswers.value })
+    .from(responseAnswers)
+    .innerJoin(responses, eq(responseAnswers.responseId, responses.id))
+    .where(eq(responses.surveyId, survey.id));
+
+  const answersByResponse = new Map<string, Record<string, number | string | boolean>>();
+  for (const a of answerRows) {
+    const m = answersByResponse.get(a.responseId) ?? {};
+    m[a.questionId] = a.value as number | string | boolean;
+    answersByResponse.set(a.responseId, m);
+  }
+
+  const questions: QuestionResult[] = storedQuestions.map((q) => {
+    const values = respRows
+      .map((r) => answersByResponse.get(r.id)?.[q.id])
+      .filter((v) => v !== undefined && v !== null && !(typeof v === "string" && v.trim() === ""));
+    let avg: number | null = null;
+    const counts: Record<string, number> = {};
+    const texts: string[] = [];
+    if (!belowThreshold) {
+      if (q.type === "rating") {
+        const nums = values.filter((v): v is number => typeof v === "number");
+        avg = nums.length ? round1(nums.reduce((s, x) => s + x, 0) / nums.length) : null;
+        for (const n of nums) counts[String(n)] = (counts[String(n)] ?? 0) + 1;
+      } else if (q.type === "choice") {
+        for (const o of q.options ?? []) counts[o.id] = 0;
+        for (const v of values) if (typeof v === "string") counts[v] = (counts[v] ?? 0) + 1;
+      } else if (q.type === "yesno") {
+        counts["yes"] = values.filter((v) => v === true).length;
+        counts["no"] = values.filter((v) => v === false).length;
+      } else if (q.type === "text") {
+        texts.push(...shuffle(values.filter((v): v is string => typeof v === "string")).slice(0, 100));
+      }
+    }
+    return {
+      id: q.id,
+      type: q.type,
+      ar: q.ar,
+      en: q.en,
+      required: q.required,
+      ...(q.options ? { options: q.options } : {}),
+      avg,
+      count: values.length,
+      counts,
+      texts,
+    };
+  });
+
+  const namedResponses = respRows
+    .filter((r) => r.isNamed && r.raterName)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((r) => ({
+      id: r.id,
+      name: r.raterName as string,
+      comment: r.commentStatus === "clean" && r.comment.trim().length > 0 ? r.comment.trim() : null,
+      answers: answersByResponse.get(r.id) ?? {},
+      createdAt: r.createdAt.toISOString(),
+    }));
+
+  return {
+    surveyId: survey.id,
+    title: survey.title,
+    kind,
+    responseCount,
+    minRespondents: settings.minRespondents,
+    belowThreshold,
+    questions,
+    namedResponses,
   };
 }
