@@ -69,7 +69,12 @@ export interface InsightCode {
   value?: number;
 }
 
-/** Rule-based, non-clinical insights derived only from aggregates. */
+/**
+ * Rule-based, non-clinical insights derived only from aggregates.
+ * MIRAH has NO AI/LLM integration: these are transparent, predefined rules
+ * (see GAP thresholds above) applied locally to statistical aggregates.
+ * No external service is ever called to generate judgments about a person.
+ */
 export function buildInsights(comparisons: AxisComparison[]): InsightCode[] {
   const insights: InsightCode[] = [];
   if (comparisons.length === 0) return insights;
