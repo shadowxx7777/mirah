@@ -25,11 +25,17 @@ html.dark {
   color-scheme: dark;
   --color-mist: #0d0a18;
   --color-line: #34265c;
-  --color-soft-100: #231842;
-  --color-soft-200: #2e2150;
   --color-navy-600: #5b4396;
   --color-navy-700: #43306e;
   --color-navy-800: #2e2052;
+}
+/* NOTE: soft-100/200 tokens stay light (they are also used as TEXT colors on dark heroes);
+   only their background utilities are remapped in dark mode. */
+.dark .bg-soft-100 {
+  background-color: #231842;
+}
+.dark .bg-soft-200 {
+  background-color: #2e2150;
 }
 .dark .bg-white {
   background-color: #171129;

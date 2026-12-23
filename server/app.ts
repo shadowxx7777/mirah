@@ -47,7 +47,18 @@ export function createApp() {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const publicDir = path.join(here, "public");
     if (fs.existsSync(publicDir)) {
-      app.use(express.static(publicDir));
+      app.use(
+        express.static(publicDir, {
+          setHeaders(res, filePath) {
+            if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+              // Hashed JS/CSS: cache forever (filename changes when content changes)
+              res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+            } else if (filePath.endsWith(".html")) {
+              res.setHeader("Cache-Control", "no-cache");
+            }
+          },
+        }),
+      );
       app.get("*", (req, res, next) => {
         if (req.path.startsWith("/api/")) return next();
         res.sendFile(path.join(publicDir, "index.html"));
