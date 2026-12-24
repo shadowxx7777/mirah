@@ -1,0 +1,29 @@
+name: MIRAH uptime monitor (keep instance awake)
+
+# Free Render instances spin down after ~15 minutes without requests,
+# showing visitors a "service waking up" page. This scheduled monitor
+# health-checks the official site every 5 minutes (standard uptime
+# monitoring), which counts as activity and keeps the instance awake.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health check (with one retry after a possible cold wake)
+        run: |
+          set -u
+          url="https://mirah.onrender.com/api/health"
+          if curl -fsS --max-time 180 "$url"; then
+            echo "MIRAH is awake and healthy"
+            exit 0
+          fi
+          echo "First attempt failed (possible cold start), retrying in 60s..."
+          sleep 60
+          curl -fsS --max-time 180 "$url"
