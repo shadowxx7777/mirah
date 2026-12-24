@@ -1,0 +1,30 @@
+name: MIRAH uptime monitor 2 (offset keep-alive)
+
+# Second offset schedule (minutes 2,7,12,...) alongside keep-alive.yml's
+# (0,5,10,...). GitHub sometimes delays/drops scheduled runs; two
+# independent schedules make it far more likely at least one health
+# check lands inside every 15-minute window, keeping the free Render
+# instance awake so visitors never see the "service waking up" page.
+on:
+  schedule:
+    - cron: "2-57/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health check (with one retry after a possible cold wake)
+        run: |
+          set -u
+          url="https://mirah.onrender.com/api/health"
+          if curl -fsS --max-time 180 "$url"; then
+            echo "MIRAH is awake and healthy"
+            exit 0
+          fi
+          echo "First attempt failed (possible cold start), retrying in 60s..."
+          sleep 60
+          curl -fsS --max-time 180 "$url"
