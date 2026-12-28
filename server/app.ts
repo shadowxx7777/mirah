@@ -30,6 +30,28 @@ export function createApp() {
     next();
   });
 
+  // CORS for trusted origins (GitHub Pages landing + local dev frontends).
+  // Needed so the Pages waiting page can health-check this API cross-origin.
+  const CORS_ORIGINS = (
+    process.env.CORS_ORIGINS ??
+    "https://shadowxx7777.github.io,http://localhost:5173,http://localhost:3001,http://127.0.0.1:5173"
+  )
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && CORS_ORIGINS.includes(origin)) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-mirah-client");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
+      res.setHeader("Access-Control-Allow-Credentials", "true");
+      if (req.method === "OPTIONS") return res.sendStatus(204);
+    }
+    next();
+  });
+
   app.use(express.json({ limit: "256kb" }));
 
   app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "mirah" }));

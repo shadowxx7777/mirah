@@ -438,6 +438,12 @@ describe("MIRAH end-to-end API", () => {
     expect(me.json.user.displayName).toBe("Sara Updated");
   });
 
+  it("CORS: health endpoint reflects the trusted GitHub Pages origin", async () => {
+    const res = await fetch(`${base}/api/health`, { headers: { Origin: "https://shadowxx7777.github.io" } });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("access-control-allow-origin")).toBe("https://shadowxx7777.github.io");
+  });
+
   it("rejects unauthenticated access to private endpoints", async () => {
     const r = await req("/api/surveys");
     expect(r.status).toBe(401);
