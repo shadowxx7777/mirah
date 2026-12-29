@@ -59,9 +59,7 @@
       var res = await fetch(HEALTH_URL, { signal: ctrl.signal, cache: "no-store" });
       clearTimeout(timer);
       if (res.ok) {
-        setBar(100);
-        setStatus("الموقع جاهز! جارٍ الدخول…");
-        setTimeout(function () { window.location.replace(target); }, 450);
+        window.location.replace(target);
         return;
       }
       throw new Error("not ok");
