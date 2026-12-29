@@ -1,0 +1,69 @@
+name: Auto-activate mirah.is-a.bot after merge
+
+# Autonomous activation (authorized by the repo owner):
+# every 30 minutes, check whether free-domains/is-a.bot PR #1169 got merged.
+# Once merged AND the domain serves MIRAH over HTTPS, this workflow:
+#   1. points the GitHub Pages waiting room at https://mirah.is-a.bot
+#   2. updates the repo homepage to the new domain
+#   3. deletes itself (activation complete)
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  activate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if is-a.bot PR #1169 is merged
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          merged=$(curl -s -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/free-domains/is-a.bot/pulls/1169 | jq -r '.merged')
+          echo "merged=$merged"
+          echo "merged=$merged" >> "$GITHUB_OUTPUT"
+          if [ "$merged" != "true" ]; then
+            echo "PR not merged yet — nothing to do."
+          fi
+
+      - name: Verify the new domain serves MIRAH over HTTPS
+        if: steps.pr.outputs.merged == 'true'
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS --max-time 30 https://mirah.is-a.bot/api/health; then
+              echo "mirah.is-a.bot is live"
+              exit 0
+            fi
+            echo "attempt $i: domain not serving yet, waiting 20s..."
+            sleep 20
+          done
+          echo "Domain not serving yet — will retry on next schedule."
+          exit 0
+
+      - name: Switch official links to mirah.is-a.bot
+        if: steps.pr.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if curl -fsS --max-time 30 https://mirah.is-a.bot/api/health > /dev/null 2>&1; then
+            sed -i 's|https://mirah.onrender.com|https://mirah.is-a.bot|g' docs/index.html
+            rm -f .github/workflows/domain-activation.yml
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/index.html .github/workflows/domain-activation.yml
+            git commit -m "feat: mirah.is-a.bot is live — official domain activated (auto)" || echo "nothing to commit"
+            git push
+            curl -s -X PATCH -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}" \
+              -d '{"homepage":"https://mirah.is-a.bot/"}' > /dev/null || true
+            echo "Activation complete: official domain is now https://mirah.is-a.bot"
+          else
+            echo "Domain not serving yet — will retry on next schedule."
+          fi
