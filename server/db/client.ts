@@ -58,7 +58,22 @@ async function init(): Promise<Db> {
     const { default: pg } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const pool = new pg.Pool({ connectionString: databaseUrl });
+    // Supabase pooler connections need TLS without strict chain verification in node-pg.
+    // Strip sslmode from the URI (it would override the ssl option below with verify-full).
+    let cs = databaseUrl;
+    let needsLenientSsl = /pooler\.supabase\.com/.test(databaseUrl);
+    try {
+      const u = new URL(cs);
+      if (u.searchParams.get("sslmode") === "require") {
+        needsLenientSsl = true;
+        u.searchParams.delete("sslmode");
+        cs = u.toString();
+      }
+    } catch { /* keep original connection string */ }
+    const pool = new pg.Pool({
+      connectionString: cs,
+      ...(needsLenientSsl ? { ssl: { rejectUnauthorized: false } } : {}),
+    });
     const db = drizzle(pool, { schema }) as unknown as Db;
     await migrate(db as never, { migrationsFolder: migrations });
     await maybeBootstrapAdmin(db);
